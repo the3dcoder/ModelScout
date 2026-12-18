@@ -9,18 +9,100 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { RotateCcw, Scan, Move3D } from "lucide-react";
+import { RotateCcw, Ruler, Move3D } from "lucide-react";
+import "./stage.css";
 
 function clear(object) {
+  const resources = new Set();
   object?.traverse((o) => {
-    o.geometry?.dispose();
+    if (o.geometry) resources.add(o.geometry);
     for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!mat) continue;
-      for (const item of Object.values(mat))
-        if (item?.isTexture) item.dispose();
-      mat.dispose();
+      for (const item of Object.values(mat)) {
+        if (!item?.isTexture) continue;
+        resources.add(item);
+        if (item.image?.close) resources.add(item.image);
+      }
+      resources.add(mat);
     }
   });
+  for (const resource of resources) {
+    if (resource.dispose) resource.dispose();
+    else resource.close();
+  }
+}
+
+const directions = {
+  Front: [0, 0, 1],
+  Side: [1, 0, 0],
+  Rear: [0, 0, -1],
+  Top: [0, 1, 0.000001],
+};
+function defaultDirection(kind) {
+  if (kind === "stand") return [3.9, 2.9, 4.3];
+  if (kind === "stand-fit" || kind === "capsule-fit") return [0, 5.5, 1.8];
+  if (["plate", "tag", "token", "tray", "dock", "spool"].includes(kind))
+    return [0.8, 4.6, 2.7];
+  return [2.15, 3.3, 4.5];
+}
+// Project the eight corners of the centered, normalized scene onto the
+// camera axes. Each corner needs enough horizontal and vertical field of view.
+function frame(camera, halfSize, direction) {
+  const normal = new T.Vector3(...direction).normalize();
+  const right = new T.Vector3().crossVectors(camera.up, normal).normalize();
+  const up = new T.Vector3().crossVectors(normal, right);
+  const slope =
+    0.9 * Math.tan(T.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+  let distance = 0;
+  for (const x of [-halfSize.x, halfSize.x])
+    for (const y of [-halfSize.y, halfSize.y])
+      for (const z of [-halfSize.z, halfSize.z]) {
+        const point = new T.Vector3(x, y, z);
+        const required =
+          Math.max(
+            Math.abs(point.dot(right)) / camera.aspect,
+            Math.abs(point.dot(up)),
+          ) / slope;
+        distance = Math.max(distance, point.dot(normal) + required);
+      }
+  camera.position.copy(normal).multiplyScalar(distance);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+}
+function sheet({ renderer, scene, camera, halfSize }, limit = 960) {
+  const size = Math.max(128, Math.min(960, Math.floor(limit / 2)));
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size * 2;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#d6e0e8";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const font = Math.round(size * 0.049);
+  const bar = font * 2;
+  const tile = size - 2;
+  const source = renderer.getSize(new T.Vector2());
+  const scale = renderer.getPixelRatio();
+  const temp = camera.clone();
+  temp.aspect = tile / (tile - bar);
+  try {
+    // Keep the DOM size, active orbit camera and zoom unchanged.
+    renderer.setSize(tile / scale, (tile - bar) / scale, false);
+    Object.entries(directions).forEach(([name, dir], i) => {
+      const x = (i % 2) * size + 1,
+        y = Math.floor(i / 2) * size + 1;
+      frame(temp, halfSize, dir);
+      renderer.render(scene, temp);
+      context.fillStyle = "#f5f7fa";
+      context.fillRect(x, y, tile, tile);
+      context.fillStyle = "#173f52";
+      context.font = "600 " + font + "px Segoe UI, sans-serif";
+      context.fillText(name, x + font * 0.75, y + font * 1.45);
+      context.drawImage(renderer.domElement, x, y + bar, tile, tile - bar);
+    });
+    return canvas.toDataURL("image/png");
+  } finally {
+    renderer.setSize(source.x, source.y, false);
+    renderer.render(scene, camera);
+  }
 }
 function addPhone(group, guide, slot) {
   const cradle = group.getObjectByName("phone-cradle");
@@ -53,10 +135,17 @@ export const Stage = forwardRef(function Stage(
 ) {
   const host = useRef(),
     viewer = useRef();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState("Opening preview…");
+  const [active, setActive] = useState("Reset");
+  const [dimensions, setDimensions] = useState("");
   useImperativeHandle(
     ref,
     () => ({
+      captureViews: (limit = 960) => {
+        if (!viewer.current)
+          throw new Error("Wait for the current model to load.");
+        return sheet(viewer.current, limit);
+      },
       capture: (limit) => {
         const v = viewer.current;
         if (!v) throw new Error("Wait for the current model to load.");
@@ -107,19 +196,32 @@ export const Stage = forwardRef(function Stage(
         clear(group);
         return;
       }
-      if (guide) addPhone(group, guide, model.values.slot);
       scene = new T.Scene();
-      const box = new T.Box3().setFromObject(group);
+      const wrap = new T.Group();
+      wrap.add(group);
+      scene.add(wrap);
+      const local = model.kind !== "sculpture";
+      const box = new T.Box3().setFromObject(group, local);
+      const bounds = box.getSize(new T.Vector3());
+      setDimensions(
+        local
+          ? [bounds.x, bounds.z, bounds.y]
+              .map((n) => +(n * 1000).toFixed(2))
+              .join(" × ") + " mm"
+          : "Unverified scale",
+      );
+      if (guide) {
+        addPhone(group, guide, model.values.slot);
+        box.setFromObject(group, true);
+      }
       const center = box.getCenter(new T.Vector3());
       const size = box.getSize(new T.Vector3());
       const extent = Math.max(...size.toArray());
       if (!Number.isFinite(extent) || extent <= 0)
         throw new Error("Model bounds are empty.");
-      const wrap = new T.Group();
-      wrap.add(group);
       group.position.sub(center);
       wrap.scale.setScalar(2 / extent);
-      scene.add(wrap);
+      const halfSize = size.divideScalar(extent);
       scene.add(new T.HemisphereLight(0xfff7e9, 0xb5c8e5, 1.75));
       for (const [x, y, z, light, power] of [
         [-4, 6, 2, 0xfffcf1, 2.8],
@@ -141,58 +243,49 @@ export const Stage = forwardRef(function Stage(
       controls = new OrbitControls(cam, renderer.domElement);
       controls.enableDamping = false;
       controls.minDistance = 0.9;
-      controls.maxDistance = 16;
+      controls.maxDistance = 60;
       controls.enablePan = false;
       const draw = () => renderer.render(scene, cam);
       controls.addEventListener("change", draw);
-      const view = (top) => {
-        const angle = [
-          "plate",
-          "tag",
-          "token",
-          "tray",
-          "dock",
-          "spool",
-        ].includes(model.kind);
-        const stand = model.kind === "stand";
-        const distance = angle ? 4.9 : guide ? 6 : stand ? 6.2 : 5.6;
-        cam.position
-          .set(
-            ...(top
-              ? [0, 10, 0.001]
-              : angle
-                ? [0.8, 4.6, 2.7]
-                : stand
-                  ? [3.9, 2.9, 4.3]
-                  : [2.15, 3.3, 4.5]),
-          )
-          .setLength(distance / Math.min(cam.aspect, 1));
+      controls.addEventListener("start", () => setActive(null));
+      const view = (name) => {
+        const tilt = T.MathUtils.degToRad(model.values?.angle ?? 0);
+        const dir =
+          name === "Tilt"
+            ? [0, Math.sin(tilt), Math.cos(tilt)]
+            : directions[name] || defaultDirection(model.kind);
+        frame(cam, halfSize, dir);
         controls.update();
         draw();
+        setActive(name);
       };
       function resize() {
         if (closed) return;
         const { clientWidth: w, clientHeight: h } = host.current;
         if (!w || !h) return;
         cam.aspect = w / h;
-        cam.updateProjectionMatrix();
         renderer.setSize(w, h);
+        frame(cam, halfSize, cam.position.toArray());
+        controls.update();
         draw();
       }
+      cam.position.set(0, 0, 1);
       resize();
-      view(false);
+      view("Reset");
       observer = new ResizeObserver(resize);
       observer.observe(host.current);
-      viewer.current = { renderer, scene, camera: cam, view };
+      viewer.current = { renderer, scene, camera: cam, view, halfSize };
       setMessage("");
       ready(model.id);
     })().catch((e) => {
       if (!closed) {
+        dispose();
         setMessage("Could not open this preview. " + e.message);
         fail();
       }
     });
-    return () => {
+    function dispose() {
+      if (closed) return;
       closed = true;
       viewer.current = null;
       observer?.disconnect();
@@ -201,33 +294,86 @@ export const Stage = forwardRef(function Stage(
       renderer?.dispose();
       renderer?.forceContextLoss();
       renderer?.domElement.remove();
-    };
+    }
+    return dispose;
   }, [model.id, guide]);
+  function moveFocus(e) {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const buttons = [...e.currentTarget.querySelectorAll("button")];
+    const current = buttons.indexOf(e.target);
+    const index =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? buttons.length - 1
+          : (current + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) %
+            buttons.length;
+    buttons[index].focus();
+    buttons[index].click();
+  }
   return (
     <div className="studio-stage" data-model={model.kind}>
       <div ref={host} className="studio-canvas" aria-label="3D model preview" />
       {message ? (
         <p role="status">{message}</p>
       ) : (
-        <div className="stage-actions">
-          <span>
-            <Move3D size={16} /> Drag to rotate · Scroll to zoom
-          </span>
-          <button
-            title="View from above"
-            aria-label="View from above"
-            onClick={() => viewer.current?.view(true)}
+        <>
+          <div className="stage-info">
+            <span
+              title={
+                model.kind === "sculpture"
+                  ? "Check dimensions in a slicer before printing."
+                  : "Width × depth × height of the visible model layout, excluding the phone guide"
+              }
+            >
+              <Ruler size={15} />
+              {guide
+                ? "Stand only · "
+                : model.parts?.length > 1 && model.kind !== "stand"
+                  ? "Layout · "
+                  : ""}
+              {dimensions}
+            </span>
+            <span className="stage-gesture">
+              <Move3D size={15} /> Drag to rotate · Scroll to zoom
+            </span>
+          </div>
+          <div
+            className="stage-actions"
+            role="group"
+            aria-label="Camera views"
+            onKeyDown={moveFocus}
           >
-            <Scan size={16} />
-          </button>
-          <button
-            title="Reset camera"
-            aria-label="Reset camera"
-            onClick={() => viewer.current?.view(false)}
-          >
-            <RotateCcw size={16} />
-          </button>
-        </div>
+            {Object.keys(directions).map((name) => (
+              <button
+                key={name}
+                aria-label={name === "Top" ? "View from above" : name + " view"}
+                aria-pressed={active === name}
+                onClick={() => viewer.current?.view(name)}
+              >
+                {name}
+              </button>
+            ))}
+            {model.kind === "stand" && (
+              <button
+                aria-label={"Align to " + model.values.angle + "°"}
+                title="Look straight at the phone plane"
+                aria-pressed={active === "Tilt"}
+                onClick={() => viewer.current?.view("Tilt")}
+              >
+                Align {model.values.angle}°
+              </button>
+            )}
+            <button
+              title="Reset camera"
+              aria-label="Reset camera"
+              onClick={() => viewer.current?.view("Reset")}
+            >
+              <RotateCcw size={16} />
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
