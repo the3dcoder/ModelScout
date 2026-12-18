@@ -46,7 +46,73 @@ JPEG, WebP, SVG, GIF, BMP and ICO. Adjust contrast or invert the trace.
 The 192 × 192 outline represents the raised area. Very fine features can
 merge or disappear. Confirm the smallest strokes in the slicer.
 
-## Generate a pair
+## Explore six models locally
+
+Choose **Explore shapes** once to build three pairs. The first uses the
+outer edges of your mark to shape a crest and pen caddy. The second pairs a
+project-specific crest with a practical object from the table below. The third
+uses a radial outline on a matching crest and caddy. Project type, workflow
+and available colors influence the set. This local engine uses parametric
+families. It can adapt the silhouette and raised art, but it cannot infer
+precise physical measurements from your code.
+
+Inspect any completed thumbnail while the rest build. **Stop** keeps the
+previous collection and any revisions already saved. **Edit model** opens
+the highlighted design. Use the direction selector and the two model tabs
+to move around the set. **View collection** returns to all six previews.
+**Generate six more** varies the shapes and dimensions. **Project pair**
+returns to the two original model families.
+
+For the **Hanging relief crest** and **Twin pen caddy**, choose **Dimensions**
+then **Edit outline**. Drag a point, select it and use the arrow keys, or
+enter X and Y from 0 to 100. Hold Shift for 0.1-unit nudges. These are
+relative coordinates with Y increasing downward. Set print width in mm
+under Dimensions. Depth is bounded to accommodate the design, and the
+eyelet or pen wells can extend beyond the edited contour.
+
+The outline needs 6–32 ordered points. Keep neighboring points at least
+4 units apart and each edge clear of the central 24-unit radius. Use
+**Reset point** or **Reset outline** to return to the opening values.
+**Apply outline** rebuilds the current model. If the paired crest and caddy
+share the same outline, check **Apply to both** to rebuild both. The two
+previews change together once both builds succeed. Check eyelet clearance,
+cord position, pen diameter, tray depth and loaded balance before use.
+
+## History and comparison
+
+Model Scout saves successful full model generations and rebuilds locally.
+This includes **Update 3D preview**, applying an outline, applying a fit
+result and building a provider design. Use **Save revision** to add a named
+milestone and optional notes. Fit samples and Meshy previews have separate
+export workflows. A save failure leaves a completed model available to
+export. Check any warning before leaving Studio.
+
+1. Open the same source and application, then choose **History**. Filter
+   the loaded entries by name, model family or notes. **Load older revisions**
+   fetches another page of 20. Use **Sets only** to find complete collections.
+2. **Open copy** rebuilds an editable model from its saved measurements,
+   artwork and color. **Reopen set** on the sixth entry rebuilds all six
+   original models. Later edits have separate entries. A partial set still
+   has individual revisions for completed saves.
+3. New edits create child revisions. **Back to collection** restores the
+   working collection you had open before entering history. Reopening and
+   comparing do not create additional revisions.
+4. Check two entries in the order you want them displayed, then choose
+   **Compare**. Drag, zoom or select a camera view on either side. Rotation
+   and relative zoom are linked. Each object fits its own viewport, so use
+   the measurement list to judge actual size differences. The table also
+   compares shape, artwork, color, detail, brief and phone guide settings.
+
+The local profile stores up to 2,048 revisions per app and 768 KiB per
+record. When full it stops accepting more saves. It never prunes old versions.
+Back up the profile with Model Scout closed. Local history follows the
+source folder path and app root. Opening a moved project or opening the same
+code through GitHub uses a different history. GitHub history follows the
+repository and app root across commits. Rebuilding uses the installed
+geometry engine. Export approved models if you need to preserve the exact
+mesh for manufacturing. See [data handling](../PRIVACY.md#project-studio).
+
+## Generate a project pair
 
 **Build local previews** uses the selected art, palette and project type.
 Choose a concept above the viewport. **Dimensions** lets you change the model
@@ -72,7 +138,15 @@ retry or comparison spends a second account's credits.
 
 - **ChatGPT via Codex** uses an installed, signed-in Codex CLI. Run `codex login status` to check it. The studio starts a fresh [non-interactive session](https://developers.openai.com/codex/noninteractive) with read-only settings and requests the CLI default model unless you enter a model ID.
 - **OpenAI API** uses the Responses API with `gpt-5.4` by default. **Claude API** uses Messages with `claude-sonnet-4-6` by default. Set a session key and use **Model settings** for overrides. Choose a model that supports images and structured output. API billing and access are separate from the desktop chat apps.
-- Check the brief and the two toggles. **Send & generate models** starts one design request. **Research public references first** adds a preceding request with public web search enabled. A service can return incomplete research or unsupported references. Inspect the returned notes and URLs under **Design**. The image goes only to the design step when **Include selected artwork** is checked.
+- Check the brief and toggles. **Send & generate models** starts one design request. **Research public references first** adds a preceding request with public web search enabled. A service can return incomplete research or unsupported references. Inspect the returned notes and URLs under **Design**. The image goes only to the design step when **Include selected artwork** is checked.
+
+To revise one full model, select it, open **Design** and check **Refine
+current model**. Describe the changes in the brief. **Send & refine model**
+includes the selected family, measurements, color, edge detail and any custom
+outline in the design step. The outline can reveal a recognizable mark.
+Studio uses the first returned design in the same family. It keeps your other
+models and links the rebuilt version to its parent. The optional research
+step receives the reviewed brief without the added geometry.
 
 The design prompt requests three directions, an artwork critique, revised
 concepts, fit checks and suggested sculpture prompts. The returned design
@@ -171,8 +245,8 @@ checks written bytes with SHA-256. The PNG captures the current view. The color 
 uses metres, the individual local STLs use millimetres, and `design.json`
 records dimensions, part statistics, provenance and file hashes. An interrupted
 export can leave a partial directory. Check the reported location before retrying.
-The studio keeps recent previews in memory. Export anything you need before
-closing it or changing projects.
+The studio keeps recent previews in memory. History stores editable designs.
+Export fit samples or sculpture previews before closing or changing projects.
 
 ## Implementation references
 

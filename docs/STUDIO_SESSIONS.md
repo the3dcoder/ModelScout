@@ -1,5 +1,16 @@
 # Parallel development prompts
 
+## 0.8.0 integration
+
+Four sessions split the collection workflow into geometry, direction and
+outline tools, revision storage, and desktop integration. The shared contour
+validator lives in `app/studio/outline.mjs`. The geometry worker and point
+editor both use it. The storage module verifies the previous five entries when
+the sixth save completes a set. Integration owns the IPC contract, linked
+views, tests of real desktop interactions, packaging and the handoff.
+
+## 0.7.0 workbench
+
 These five sessions were integrated for 0.7.0. See [verification](VERIFICATION.md)
 for the checks and [the backlog](ROADMAP.md) for the remaining owner trials.
 The prompts below record the original division of work.

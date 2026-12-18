@@ -36,13 +36,28 @@ The reader does not check out, run, edit or upload repository code.
 
 While a project is open, the studio keeps app selections, edited briefs,
 artwork, task details and measurements in memory. Switching apps is local.
+**Explore shapes** builds on this computer. Full local builds, including
+designs built from service replies, automatically save an editable revision
+in the current profile under `studio/revisions`. Named revisions add a label
+and optional notes. Records contain the brief, an artwork PNG, a thumbnail,
+model parameters, design text and any phone guide. GitHub records include
+the source commit. A hash of the source identity and app root separates apps.
+Keep profile backups private. Local records are ordinary files, and the
+credential filter cannot catch every secret in user-entered text.
+The app retains previous saves and stops adding records at the per-app limit.
+Reopening, comparing, editing an outline and exporting use local processing.
+
 Open a research reference only if you trust its destination. Clicking it opens
 the HTTPS address in your default browser, which contacts that site.
 
 **Send & generate models** uses the selected service. The optional research
 step sends the reviewed brief and research instructions. Web queries can include
 those details. The design step sends the brief, design rules, any research notes
-and, when selected, a 192 × 192 PNG of the artwork. **Send render for review**
+and, when selected, a 192 × 192 PNG of the artwork. **Send & refine model**
+also includes the selected family, measurements, finish and any outline in
+the design step. An outline can convey the shape of the selected mark even
+when the image is unchecked. Other revisions, notes, thumbnails and source
+paths are excluded from that request. **Send render for review**
 sends a captured PNG, the editable question and review instructions. Check for
 sensitive names and recognizable marks before sending. The OpenAI API requests
 set `store` to false. Service terms, account limits and retention policies apply.

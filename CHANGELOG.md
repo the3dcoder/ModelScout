@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.1
+
+- Ignore a late resize or model load when its 3D panel has closed. This fixes a timing error found in the 0.8.0 packaged candidate.
+
+## 0.8.0
+
+- Build a six-model collection from the project type, selected artwork, workflow and palette. Inspect completed models while the other pairs finish.
+- Add a hanging relief crest and twin pen caddy. Drag or nudge outline points, check clearance, reset the shape or apply it to a matching pair.
+- Save each successful full build locally. Name milestones, add notes and reopen either an editable copy or the original six-model set after restarting.
+- Compare revisions with linked cameras and a list of dimensional, color, shape, artwork and guide changes.
+- Request refinement of one model from the selected design service while retaining the other designs.
+- Protect current export previews while inspecting history, preserve the previous collection on cancellation and exclude stale artwork from the gallery.
+
 ## 0.7.0
 
 - Select individual apps and watch companions in one project. Review separate artwork and evidence, and return to each app's edits while the project stays open.
