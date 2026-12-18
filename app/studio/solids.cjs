@@ -1,9 +1,15 @@
-const { parameters, designs } = require("./designs.cjs");
+const { parameters, designs, fitOptions } = require("./designs.cjs");
 const { contours } = require("d3-contour");
 
-function createParts(kernel, kind, input, art, motif = "classic") {
+const baseHeight = 16;
+const tabDepth = 13;
+const engagement = 10;
+const bodyRadius = (p) => p.bore / 2 + p.wall;
+const socketRadius = (p, gap) => bodyRadius(p) + gap;
+const gapText = (gap) => gap.toFixed(3).replace(/0$/, "");
+
+function tooling(kernel) {
   const { Manifold: M, CrossSection: C } = kernel;
-  const p = parameters(kind, input);
   const round = (width, depth, r = 3) =>
     C.square([width - 2 * r, depth - 2 * r], true).offset(r, "Round", 2, 48);
   const cyl = (r, h, z = 0) => M.cylinder(h, r, r, 96).translate(0, 0, z);
@@ -20,6 +26,87 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     return a;
   };
   const union = (...items) => M.union(items);
+  const put = (name, shape, offset = [0, 0, 0], rotation = 0) =>
+    parts.push({ name, shape, offset, rotation });
+  const tab = (x) => box(x, 0, -tabDepth, 18, 6, tabDepth + 7);
+  const socket = (x, y, angle, gap) =>
+    box(x, 0, -tabDepth, 18 + 2 * gap, 6 + 2 * gap, tabDepth + 6)
+      .rotate([-angle, 0, 0])
+      .translate(0, y, baseHeight);
+
+  // Shared raised numerals for the tilt index and sample measurements.
+  const strokes = {
+    a: [0, 3, 3.65, 0.85],
+    b: [1.4, 1.5, 0.85, 3.3],
+    c: [1.4, -1.5, 0.85, 3.3],
+    d: [0, -3, 3.65, 0.85],
+    e: [-1.4, -1.5, 0.85, 3.3],
+    f: [-1.4, 1.5, 0.85, 3.3],
+    g: [0, 0, 3.65, 0.85],
+    dot: [0, -2.75, 1.3, 1.3],
+  };
+  function numerals(label, x, y, z) {
+    const digits = [
+      "abcdef",
+      "bc",
+      "abdeg",
+      "abcdg",
+      "bcfg",
+      "acdfg",
+      "acdefg",
+      "abc",
+      "abcdefg",
+      "abcdfg",
+    ];
+    const segments = [];
+    for (let d = 0; d < label.length; d++) {
+      const start = x + 5 * (d - (label.length - 1) / 2);
+      const keys = label[d] === "." ? ["dot"] : digits[Number(label[d])];
+      for (const key of keys) {
+        const [dx, dy, a, b] = strokes[key];
+        segments.push(box(start + dx, y + dy, z - 0.3, a, b, 1));
+      }
+    }
+    return segments;
+  }
+  return {
+    M,
+    C,
+    round,
+    cyl,
+    band,
+    box,
+    from,
+    parts,
+    highlights,
+    accent,
+    union,
+    put,
+    tab,
+    socket,
+    numerals,
+  };
+}
+
+function createParts(kernel, kind, input, art, motif = "classic") {
+  const {
+    M,
+    C,
+    round,
+    cyl,
+    band,
+    box,
+    from,
+    parts,
+    highlights,
+    accent,
+    union,
+    put,
+    tab,
+    socket,
+    numerals,
+  } = tooling(kernel);
+  const p = parameters(kind, input);
   if (!(art instanceof Uint8Array) || art.length !== 192 * 192)
     throw new Error("Select artwork or initials first.");
   const loops = contours()
@@ -58,8 +145,6 @@ function createParts(kernel, kind, input, art, motif = "classic") {
       );
     return accent(from(shape, p.relief + 0.25, z - 0.25).translate(x, y, 0));
   }
-  const put = (name, shape, offset = [0, 0, 0], rotation = 0) =>
-    parts.push({ name, shape, offset, rotation });
   const r = p.diameter / 2,
     t = p.thickness,
     w = p.wall;
@@ -126,9 +211,9 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     );
   } else if (kind === "capsule") {
     const b = p.bore / 2,
-      r = b + w,
+      r = bodyRadius(p),
       h = p.depth + w,
-      cap = r + p.gap + w;
+      cap = socketRadius(p, p.gap) + w;
     const sleeve = cyl(r, h).subtract(cyl(b, p.depth + 1, w));
     const ribs = [];
     for (let i = 0; i < count; i++) {
@@ -142,10 +227,16 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     }
     put(
       "body",
-      union(sleeve, M.union(ribs), accent(band(r + 0.7, r - 0.5, 1.8, h - 12))),
+      union(
+        sleeve,
+        M.union(ribs),
+        accent(band(r + 0.7, r - 0.5, 1.8, h - engagement - 2)),
+      ),
       [-cap - 4, 0, 0],
     );
-    const lid = cyl(cap, 10 + w).subtract(cyl(r + p.gap, 11, w));
+    const lid = cyl(cap, engagement + w).subtract(
+      cyl(socketRadius(p, p.gap), engagement + 1, w),
+    );
     // Keep the outside of the cap flat on the print bed. Put the mark inside the lid.
     put(
       "cap",
@@ -159,35 +250,16 @@ function createParts(kernel, kind, input, art, motif = "classic") {
   } else if (kind === "stand") {
     // Each row is a pair of blind mortises cut along the insertion direction.
     // The cradle and front stop tilt together so the case slot stays constant.
-    const foot = from(round(p.width, 140, 10), 16);
+    const foot = from(round(p.width, 140, 10), baseHeight);
     const sockets = [],
       labels = [],
       tabs = [-p.width / 4, p.width / 4];
     const row = (angle) => -33 + 1.8 * angle;
     for (const [i, angle] of designs.stand.fields.angle.options.entries()) {
-      for (const x of tabs)
-        sockets.push(
-          box(x, 0, -13, 18 + 2 * p.gap, 6 + 2 * p.gap, 19)
-            .rotate([-angle, 0, 0])
-            .translate(0, row(angle), 16),
-        );
-      const digits = String(angle);
-      for (let d = 0; d < digits.length; d++) {
-        const x = p.width / 2 - 7.25 + 5 * (d - (digits.length - 1) / 2);
-        const segments = ["abcdef", "bc", "abdeg", "abcdg"][Number(digits[d])];
-        for (const segment of segments) {
-          const [dx, dy, a, b] = {
-            a: [0, 3, 3.65, 0.85],
-            b: [1.4, 1.5, 0.85, 3.3],
-            c: [1.4, -1.5, 0.85, 3.3],
-            d: [0, -3, 3.65, 0.85],
-            e: [-1.4, -1.5, 0.85, 3.3],
-            f: [-1.4, 1.5, 0.85, 3.3],
-            g: [0, 0, 3.65, 0.85],
-          }[segment];
-          labels.push(box(x + dx, row(angle) + dy, 15.7, a, b, 1));
-        }
-      }
+      for (const x of tabs) sockets.push(socket(x, row(angle), angle, p.gap));
+      labels.push(
+        ...numerals(String(angle), p.width / 2 - 7.25, row(angle), baseHeight),
+      );
       for (let j = 0; j <= i; j++)
         labels.push(
           box(
@@ -212,7 +284,7 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     const back = from(round(width, top - start, 5), 6, -3)
       .rotate([90, 0, 0])
       .translate(0, 0, (top + start) / 2);
-    const tenons = tabs.map((x) => box(x, 0, -13, 18, 6, 20));
+    const tenons = tabs.map(tab);
     const shelf = box(0, -3 - p.slot / 2, 20, width - 4, p.slot + 1, 6);
     const lip = box(0, -5 - p.slot, 20, width - 4, 4, 13);
     const cable = box(0, -15, 9, 21, 40, 27);
@@ -234,7 +306,7 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     put(
       "phone-cradle",
       print,
-      [0, row(p.angle) + 3 * Math.cos(rad), 16 - 3 * Math.sin(rad)],
+      [0, row(p.angle) + 3 * Math.cos(rad), baseHeight - 3 * Math.sin(rad)],
       90 - p.angle,
     );
   } else if (kind === "tray") {
@@ -280,4 +352,70 @@ function createParts(kernel, kind, input, art, motif = "classic") {
   }
   return { parts, highlights, values: p };
 }
-module.exports = { createParts };
+
+function createFitParts(kernel, kind, input) {
+  const gaps = fitOptions(kind, input);
+  const values = parameters(kind, input);
+  const {
+    M,
+    from,
+    round,
+    band,
+    parts,
+    highlights,
+    accent,
+    union,
+    put,
+    tab,
+    socket,
+    numerals,
+  } = tooling(kernel);
+  const stand = kind === "stand";
+  const radius = stand ? 0 : bodyRadius(values);
+  const pitch = stand ? 34 : 2 * (radius + 4);
+  const offset = (i) => [
+    ((i % 2) - 0.5) * pitch,
+    ((i < 2 ? 1 : -1) * (pitch + 12)) / 2,
+    0,
+  ];
+  const mark = (label, y, z) => accent(M.union(numerals(label, 0, y, z)));
+  const wall = 1.2;
+  if (stand) {
+    // Lay the tab on its back, in the same orientation as the full cradle STL.
+    const grip = from(round(26, 13, 3), 6).translate(0, 10.5, 0);
+    const gauge = union(
+      tab(0).rotate([-90, 0, 0]).translate(0, 0, 3),
+      grip,
+      mark(String(values.angle), 10.5, 6),
+    );
+    put("tab-gauge", gauge, offset(0));
+  } else {
+    // Keep the full mating diameter and insertion length. The flange stops at
+    // the rim of the socket instead of closing the ring with a solid floor.
+    const gauge = union(
+      band(radius, radius - wall, engagement + 2, 0),
+      accent(band(radius + 2.5, radius - 0.8, 2, 0)),
+    );
+    put("body-gauge", gauge, offset(0));
+  }
+  gaps.forEach((gap, i) => {
+    const label = gapText(gap);
+    const inner = stand ? 0 : socketRadius(values, gap);
+    const outer = stand ? 10 : inner + wall;
+    const seat = stand
+      ? from(round(26, 20, 3), baseHeight).subtract(
+          socket(0, 3, values.angle, gap),
+        )
+      : band(outer, inner, engagement, 0);
+    const face = -outer - 4.5;
+    const plaque = from(round(27, 11, 2), 1.2).translate(0, face, 0);
+    const part = union(seat, plaque, mark(label, face, 1.2));
+    put(
+      (stand ? "socket-" + values.angle + "deg-" : "ring-") + label + "mm",
+      part,
+      offset(i + 1),
+    );
+  });
+  return { parts, highlights, values, gaps };
+}
+module.exports = { createParts, createFitParts };
