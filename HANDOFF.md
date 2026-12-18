@@ -1,5 +1,36 @@
 # Model Scout current handoff
 
+## 2026-12-18 — Project studio 0.6.0
+
+Work on `codex/project-studio` builds on the pending game asset library branch.
+The scope includes GitHub and folder analysis, artwork review, paired promotional
+and functional designs, dimensional edits, previews and verified exports.
+`app/studio/` owns the reader, provider clients, CAD worker and IPC.
+`src/studio/` owns the dialog. Only the owner runs live generation inside the app.
+Fitted geometry stays local. Meshy is a separate reviewed job with an ID for
+manual status checks and GLB preview. Render review requires a separate send.
+The workout stand uses removable tabs at 0°, 10°, 20° and 30° from vertical.
+It has an illustrative portrait and landscape guide. The log capsule is a slip fit.
+See the [studio guide](docs/PROJECT_STUDIO.md) and [parallel session prompts](docs/STUDIO_SESSIONS.md).
+
+Changes include main/preload registration, shared mesh checks, new studio tests,
+retained test runners, build workflow, package metadata, notices and docs.
+With `SCOUT_RETAIN_FIXTURES=1`, `npm test` passed 38 tests. `npm run build`,
+`npm run format:check`, `npm run test:app` (nine), `npm audit --omit=dev`
+(zero), `npm run package`, `npm run test:packaged` (nine) and
+`npm run release:bundle` passed. The first fit and research tests found a
+number interfering with the 30° cradle and artwork attached during research.
+Both fixes passed. The packaged GitHub picker recognized both pilot projects,
+including artwork, during read-only checks. See [verification](docs/VERIFICATION.md).
+
+Keep the unsigned candidate and all previous artifacts. The local Windows ZIP
+SHA-256 is `47a41a26a4195d9b66cfa1d0df47abddd30f876348d86174e054ba7370d39d7e`.
+Check the draft against the pending game branch and verify its base again after
+PR #3 merges. Live generation and physical trials remain owner-run. No production
+provider output was evaluated. Preserve isolated profiles and retained fixtures.
+Next record the first design feedback and physical fit measurements before
+claiming camera stability or print tolerances.
+
 ## 2026-10-03 — Game asset library
 
 Goal: extend the existing discovery, filtering, duplicate and copy workflows to

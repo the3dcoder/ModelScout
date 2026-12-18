@@ -1,0 +1,140 @@
+const field = (label, min, max, value, step = 1) => ({
+  label,
+  min,
+  max,
+  value,
+  step,
+});
+const relief = field("Raised detail", 0.6, 2, 1.2, 0.1);
+const thickness = field("Base thickness", 3, 8, 4, 0.5);
+const wall = field("Wall thickness", 1.8, 4, 2.4, 0.1);
+const designs = {
+  token: {
+    title: "Trail medallion",
+    goal: "Promotional",
+    note: "A raised emblem inside a compass bezel. Check fine lines at the intended print size.",
+    fields: { diameter: field("Diameter", 42, 100, 62), thickness, relief },
+  },
+  plate: {
+    title: "Weight plate badge",
+    goal: "Promotional",
+    note: "A pocket plate with three grip openings. The central boss carries the project mark.",
+    fields: { diameter: field("Diameter", 54, 120, 78), thickness, relief },
+  },
+  tag: {
+    title: "Emblem key tag",
+    goal: "Promotional",
+    note: "A rounded tag with a raised border and a hole for a split ring.",
+    fields: {
+      width: field("Tag width", 50, 105, 68),
+      hole: field("Ring hole", 4, 8, 5, 0.5),
+      thickness,
+      relief,
+    },
+  },
+  capsule: {
+    title: "Hidden log capsule",
+    goal: "Functional",
+    note: "Body and slip cap print separately. Test the gap on your printer. No seal or locking mechanism.",
+    fields: {
+      bore: field("Inside diameter", 20, 65, 32),
+      depth: field("Inside depth", 25, 100, 48),
+      wall,
+      gap: field("Radial clearance", 0.15, 0.8, 0.35, 0.05),
+      relief,
+    },
+  },
+  stand: {
+    title: "Workout phone stand",
+    goal: "Functional",
+    note: "One print set covers 0°, 10°, 20° and 30° from vertical. Seat both tabs in the same numbered row. Center the phone in portrait or landscape. Check the case, lens, charging lead, clearance and stability before filming. Print the cradle on its back with support under the front lip as needed.",
+    fields: {
+      angle: {
+        label: "Preview tilt from vertical",
+        options: [0, 10, 20, 30],
+        value: 10,
+      },
+      width: field("Stand width", 86, 135, 108),
+      slot: field("Case slot", 8, 23, 14, 0.5),
+      back: field("Support above seat", 34, 68, 52),
+      gap: field("Tab clearance per side", 0.12, 0.5, 0.22, 0.01),
+      relief,
+    },
+  },
+  tray: {
+    title: "Player token tray",
+    goal: "Functional",
+    note: "A rounded sorting tray with an embossed floor. Check clearance for your pieces.",
+    fields: {
+      width: field("Tray width", 65, 170, 112),
+      depth: field("Tray depth", 48, 120, 78),
+      height: field("Rim height", 12, 36, 19),
+      wall,
+      relief,
+    },
+  },
+  dock: {
+    title: "Watch puck rest",
+    goal: "Functional",
+    note: "A desktop recess with an open cable channel. Check the puck diameter and cable bend before printing.",
+    fields: {
+      puck: field("Puck diameter", 22, 45, 29, 0.5),
+      seat: field("Recess depth", 3, 10, 5, 0.5),
+      gap: field("Radial clearance", 0.15, 0.8, 0.4, 0.05),
+      relief,
+    },
+  },
+  spool: {
+    title: "Spool label clip",
+    goal: "Functional",
+    note: "A slotted marker that slips onto a spool rim. Allow clearance over the measured flange.",
+    fields: {
+      width: field("Marker width", 38, 77, 52),
+      slot: field("Flange slot", 2, 9, 4, 0.2),
+      depth: field("Grip depth", 12, 28, 19),
+      relief,
+    },
+  },
+};
+const pairs = {
+  trails: ["token", "capsule"],
+  fitness: ["plate", "stand"],
+  printing: ["tag", "spool"],
+  watches: ["token", "dock"],
+  games: ["token", "tray"],
+  general: ["tag", "stand"],
+  mobile: ["tag", "stand"],
+  web: ["tag", "stand"],
+};
+function parameters(kind, input = {}) {
+  if (!Object.hasOwn(designs, kind)) throw new Error("Unknown design family.");
+  const fields = designs[kind].fields;
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).some((k) => !Object.hasOwn(fields, k))
+  )
+    throw new Error("Unsupported measurement.");
+  const values = {};
+  for (const [key, { value, label, min, max, options }] of Object.entries(
+    fields,
+  )) {
+    const n = Object.hasOwn(input, key) ? input[key] : value;
+    if (options) {
+      if (!options.includes(n))
+        throw new Error(
+          label + " must be one of " + options.join(", ") + " degrees.",
+        );
+      values[key] = n;
+      continue;
+    }
+    if (!Number.isFinite(n) || n < min || n > max)
+      throw new Error(
+        label + " must be between " + min + " and " + max + " mm.",
+      );
+    values[key] = Math.round(n * 1000) / 1000;
+  }
+  return values;
+}
+module.exports = { designs, pairs, parameters };

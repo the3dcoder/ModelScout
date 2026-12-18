@@ -1,0 +1,140 @@
+const { spawn } = require("node:child_process");
+const { entries: readEntries } = require("tar-reader");
+
+function repositoryName(value) {
+  const name = String(value || "")
+    .trim()
+    .replace(/^https:\/\/github\.com\//i, "")
+    .replace(/\/$/, "")
+    .replace(/\.git$/, "");
+  if (
+    !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[\w.-]{1,100}$/.test(name) ||
+    /^\.+$/.test(name.split("/")[1])
+  )
+    throw new Error("Choose a GitHub project or enter owner/repository.");
+  return name;
+}
+
+async function github(endpoint, signal, consume) {
+  signal.throwIfAborted();
+  const controller = new AbortController();
+  const combined = AbortSignal.any([
+    signal,
+    controller.signal,
+    AbortSignal.timeout(420000),
+  ]);
+  const child = spawn(
+    "gh",
+    ["api", "--hostname", "github.com", "--method", "GET", endpoint],
+    {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "ignore"],
+      signal: combined,
+      env: {
+        ...process.env,
+        GH_PROMPT_DISABLED: "1",
+        GH_NO_UPDATE_NOTIFIER: "1",
+        GH_NO_EXTENSION_UPDATE_NOTIFIER: "1",
+      },
+    },
+  );
+  const complete = new Promise((resolve, reject) => {
+    child.once("error", (err) =>
+      reject(
+        new Error(
+          err.code === "ENOENT"
+            ? "Install GitHub CLI and sign in with gh auth login, or choose a local folder."
+            : "GitHub request interrupted.",
+        ),
+      ),
+    );
+    child.once("close", (code) =>
+      code === 0
+        ? resolve()
+        : reject(
+            new Error(
+              "GitHub could not open this project. Check the name, connection and gh auth status.",
+            ),
+          ),
+    );
+  });
+  try {
+    const [data] = await Promise.all([consume(child.stdout), complete]);
+    return data;
+  } finally {
+    controller.abort();
+  }
+}
+
+async function api(endpoint, signal) {
+  return github(endpoint, signal, async (stream) => {
+    const chunks = [];
+    let length = 0;
+    for await (const data of stream) {
+      length += data.length;
+      if (length > 8 * 1024 ** 2)
+        throw new Error("GitHub metadata exceeds 8 MiB.");
+      chunks.push(data);
+    }
+    try {
+      return JSON.parse(Buffer.concat(chunks).toString());
+    } catch {
+      throw new Error(
+        "Cannot read this GitHub response. Check gh auth status.",
+      );
+    }
+  });
+}
+
+async function listProjects(signal) {
+  const projects = [];
+  for (let page = 1; page <= 10; page++) {
+    const batch = await api(
+      "user/repos?affiliation=owner&sort=pushed&per_page=100&page=" + page,
+      signal,
+    );
+    for (const repo of batch) {
+      if (!repo.archived && !repo.fork)
+        projects.push({
+          name: repositoryName(repo.full_name),
+          private: repo.private === true,
+        });
+    }
+    if (batch.length < 100) break;
+  }
+  return projects;
+}
+
+// Consume the transport archive in memory. No checkout, extraction, hooks or nested archives.
+async function visitSnapshot(stream, inventory, signal) {
+  let total = 0,
+    entries = 0;
+  for await (const entry of readEntries(stream, { strict: true })) {
+    signal.throwIfAborted();
+    if (++entries > 250000 || (total += entry.size) > 2 * 1024 ** 3) {
+      throw new Error(
+        "Repository exceeds 250,000 entries or 2 GiB. Open a local project folder instead.",
+      );
+    }
+    const name = entry.path.split("/").slice(1).join("/");
+    if (!name || entry.type === "Directory") continue;
+    if (entry.type !== "File" && entry.type !== "OldFile") {
+      inventory.skip("links");
+      continue;
+    }
+    const accept = inventory.plan(name, entry.size);
+    if (accept) accept(Buffer.from(await entry.bytes()));
+  }
+}
+
+async function visitGitHub(value, inventory, signal) {
+  const name = repositoryName(value);
+  const commit = await api("repos/" + name + "/commits/HEAD", signal);
+  if (!/^[a-f0-9]{40}$/.test(commit.sha))
+    throw new Error("Unable to identify the current GitHub commit.");
+  await github("repos/" + name + "/tarball/" + commit.sha, signal, (stream) =>
+    visitSnapshot(stream, inventory, signal),
+  );
+  return { name, revision: commit.sha };
+}
+module.exports = { repositoryName, listProjects, visitGitHub, visitSnapshot };

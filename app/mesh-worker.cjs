@@ -214,6 +214,8 @@ async function run() {
     buffer: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
   };
 }
-run()
-  .then((result) => parentPort.postMessage({ result }))
-  .catch((e) => parentPort.postMessage({ error: e.message }));
+module.exports = { inspectTriangles };
+if (require.main === module)
+  run()
+    .then((result) => parentPort.postMessage({ result }))
+    .catch((e) => parentPort.postMessage({ error: e.message }));

@@ -1,12 +1,12 @@
 # Model Scout
 
-A local Windows workbench for finding, previewing, and organizing 3D models, printing files, and game asset libraries.
+A Windows workbench for designing printable objects from software projects and organizing models, printing files and game asset libraries.
 
 Search folders or drives, browse a cached gallery, keep multi-part projects together, and review exactly what will be copied or moved. Model Scout also includes filament and resin cost profiles and basic STL inspection and editing.
 
 ## Run it
 
-Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.5.2.exe**. No installer is required. The current build is unsigned.
+Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.6.0.exe**. No installer is required. The current build is unsigned.
 
 The portable executable stores its catalog, thumbnails, profiles, and transfer logs in `%APPDATA%\Model Scout`. Back up that folder while the app is closed if you want to preserve your library metadata. Source models stay in their original folders until you confirm a move.
 
@@ -16,6 +16,16 @@ To run from source, install Node.js 24.15 or newer and Git:
 npm ci
 npm start
 ```
+
+## Design from a project
+
+1. Open **Project studio**. Choose a local folder, browse your signed-in GitHub CLI account or enter an accessible repository as `owner/name`.
+2. Check the project type and compare the source artwork with the raised outline. Choose another emblem, adjust contrast or use initials.
+3. Choose **Build local previews** to try both objects offline. For a custom design, edit the brief and review the service, artwork and web research settings before **Send & generate models**.
+4. Switch between concepts, edit measurements and update the preview. **Review render** captures your current view. A separate button sends it for feedback.
+5. **Export set** saves the selected model to a new folder with a color GLB, preview PNG, measurements, hashes and one STL per locally modeled part.
+
+The [studio guide](docs/PROJECT_STUDIO.md) covers the indexed workout stand, capsule, provider access, optional Meshy jobs and physical checks.
 
 ## Create a unique game asset library
 
@@ -109,6 +119,8 @@ These are basic diagnostics, not a printability guarantee. They do not detect al
 An optional extended set adds more CAD and slicer formats. Discovery, validity, preview support, and purpose identification are separate capabilities. Unsupported previews remain searchable and transferable. File/path categories are suggestions; dimensions and geometry do not establish what an object is for.
 
 ## Privacy
+
+Project studio uses your GitHub CLI session for GitHub reads. Local analysis and previews work without a provider. Sending a design brief, sending a captured view and submitting a Meshy job are separate actions. Review each payload and the provider's costs first. See [studio data handling](PRIVACY.md#project-studio).
 
 Scanning, hashing, thumbnails, costs, and mesh tools run locally. There is no telemetry, account requirement, or automatic upload. Optional **cloud identification** sends only the explicitly reviewed rendered PNG and file extension to OpenAI. It requires a user-supplied API key kept in memory for the session, incurs provider charges, and produces suggestions that need review. Models and local paths are not included in that request. See [PRIVACY.md](PRIVACY.md).
 

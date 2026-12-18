@@ -21,6 +21,35 @@ has been explicitly authorized. Keep generated outputs and release candidates.
    WASM hashes against pinned upstream revisions and packages sources/notices
    with the executable. Keep the generated SHA-256 file with the ZIP.
 
+## Local acceptance, 0.6.0
+
+The retained suite passed 38 core tests and all nine desktop workflows from
+source and again against the Windows x64 unpacked build. The same retention
+exclusions described below for 0.5.2 apply. Format, build, runtime dependency
+audit (zero findings), packaging and release bundle checks passed. Vite
+reported a shared chunk over 500 kB. The portable candidate is unsigned.
+The 18 checked files in the application archive matched the working files.
+This covered the studio modules, changed main process modules, runtime notices
+and current frontend manifest outputs. The unpacked Manifold WASM and GLB
+exporter matched their installed dependencies. The executable and ZIP hashes
+matched their receipts. All 20 ZIP entries were checked against the bundle.
+
+Studio checks used fictional folder and tarball projects, real local rendering
+and verified exports. Tests covered all eight families at range limits, the
+stand at four angles, three widths and four insertion depths, artwork selection,
+portrait and landscape guides, a case thickness warning, and the minimum
+window. They caught a collision with a raised number at 30° and an image
+attachment on the Codex research pass. Both regressions have passing tests.
+
+A separate read-only run opened two authorized projects through the packaged
+GitHub picker. Both showed the expected app title, type, design pair and
+nonempty source and outline previews. The run stopped before generation.
+Normal test runs require no GitHub credentials. Direct provider and Meshy
+requests used simulated responses. The Codex design path used a simulated
+pass. No paid request, live output quality, physical fit, camera stability or
+environmental durability was verified. Check [the studio guide](PROJECT_STUDIO.md)
+before the first owner-run design review.
+
 ## Local acceptance, 0.5.2
 
 Use `SCOUT_RETAIN_FIXTURES=1` to retain generated originals and collections.

@@ -158,6 +158,15 @@ else
       if (!win.isDestroyed()) win.webContents.send("scout:thumbnail", data);
     });
     require("./costs.cjs")({ handle, catalog, win, row });
+    require("./studio/index.cjs").registerStudio({
+      handle,
+      win,
+      dialog,
+      shell,
+      userData: app.getPath("userData"),
+      requireIdle,
+      openAIKey: () => apiKey,
+    });
     require("./mesh.cjs").registerMesh({
       handle,
       catalog,

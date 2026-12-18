@@ -26,3 +26,31 @@ To back up metadata, close the app and copy its data folder. Removing that folde
 while the app is closed resets the catalog and local settings without removing
 source models. Include its backup and journal files when preserving operation
 history. Source code and test artifacts do not include your live data folder.
+
+## Project studio
+
+Opening a folder inspects supported files locally. Browsing GitHub queries the
+account signed into GitHub CLI. Opening a repository requests the current commit
+and its source snapshot from GitHub. Filtering happens on this PC after download.
+The reader does not check out, run, edit or upload repository code.
+
+**Send & generate models** uses the selected service. The optional research
+step sends the reviewed brief and research instructions. Web queries can include
+those details. The design step sends the brief, design rules, any research notes
+and, when selected, a 192 × 192 PNG of the artwork. **Send render for review**
+sends a captured PNG, the editable question and review instructions. Check for
+sensitive names and recognizable marks before sending. The OpenAI API requests
+set `store` to false. Service terms, account limits and retention policies apply.
+
+ChatGPT through Codex uses the locally installed CLI and its authentication.
+Model Scout requests an ephemeral read-only session in a fresh studio folder.
+An attached PNG and the design schema can remain in the app data folder under
+`studio`. The CLI may keep its own diagnostics. Studio API keys live in process
+memory until cleared or the app exits. Studio can use the OpenAI key already set
+for cloud identification. Clearing that key inside Studio only changes Studio.
+
+**Start Meshy generation** sends the reviewed prompt and model settings.
+Checking an existing job sends its task ID. Opening a completed result downloads
+a signed GLB from Meshy's asset service. Closing Studio does not cancel a paid job.
+Exports can include the project name, revision, relative artwork name, visible
+branding, design details and Meshy task ID. Review exported files before sharing.
