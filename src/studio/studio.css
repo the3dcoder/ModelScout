@@ -317,6 +317,33 @@
   flex: none;
   overflow: auto;
 }
+@media (max-height: 760px) {
+  .studio-tools .studio-samples {
+    gap: 8px;
+  }
+  .studio-samples .studio-calibration {
+    padding: 9px;
+    gap: 6px;
+  }
+  .studio-samples .studio-fit-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .studio-samples .studio-fit-options h3 {
+    grid-column: 1/-1;
+  }
+  .studio-samples .studio-fit-options button {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+  .studio-samples .studio-fit-options button :is(span, svg) {
+    display: none;
+  }
+}
 .studio-research-copy {
   white-space: pre-wrap;
 }

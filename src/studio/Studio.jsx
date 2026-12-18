@@ -286,6 +286,14 @@ function Workbench({
     [task, setTask] = useState(draft?.task ?? null),
     [sculpt, setSculpt] = useState(null);
   const [uncertain, setUncertain] = useState(draft?.uncertain ?? false);
+  const [service, setService] = useState(
+    draft?.service ?? {
+      provider: "codex",
+      model: "",
+      search: true,
+      attach: true,
+    },
+  );
   const [samples, setSamples] = useState(null);
   const [ready, setReady] = useState(null),
     [receipt, setReceipt] = useState(null);
@@ -317,6 +325,11 @@ function Workbench({
     samples ||
     sculpt ||
     (concept.signature === signature ? concept.model : null);
+  const visiblePlans = [
+    ...concepts.map((c) => c.model?.id),
+    sculpt?.id,
+    samples?.id,
+  ].filter(Boolean);
   const guide = {
     ...phone,
     valid:
@@ -337,8 +350,8 @@ function Workbench({
   }, [model?.id]);
   useEffect(() => {
     tools.current.scrollTop = 0;
-  }, [tab, reviewing, samples]);
-  function captureReview() {
+  }, [tab, reviewing, samples?.id]);
+  function captureReview(layout = "single", question) {
     const focus = sculpt
       ? "Check silhouette, presentation and visual identity."
       : concept.kind === "stand"
@@ -366,9 +379,13 @@ function Workbench({
       device +
       " " +
       focus;
+    const image =
+      layout === "sheet"
+        ? stage.current.captureViews(960)
+        : stage.current.capture(960);
     setReviews((prev) => ({
       ...prev,
-      [model.id]: { image: stage.current.capture(960), brief },
+      [model.id]: { image, layout, brief: question ?? brief },
     }));
     setReviewing(model.id);
     setTab("Design");
@@ -421,6 +438,13 @@ function Workbench({
             : traced;
         const result = await api.studioBuild({
           id: p.id,
+          keep: [
+            ...visiblePlans,
+            ...next
+              .slice(0, i)
+              .map((c) => c.model?.id)
+              .filter(Boolean),
+          ],
           kind: item.kind,
           title: item.title,
           values: item.values,
@@ -513,22 +537,27 @@ function Workbench({
     await build(result.concepts);
     setAnswer(result);
   }
-  function previewFit() {
-    return run("Building fit test", async () => {
-      const model = await api.studioFit({
-        id: p.id,
-        kind: concept.kind,
-        values: concept.values,
-        color: concept.color,
-      });
-      setSamples(model);
-    });
+  function previewFit(reopened) {
+    return run(
+      reopened ? "Opening fit test" : "Building fit test",
+      async () => {
+        const prepare = reopened ? api.studioOpenFit : api.studioFit;
+        const model = await prepare({
+          id: p.id,
+          keep: visiblePlans,
+          kind: concept.kind,
+          values: concept.values,
+          color: concept.color,
+        });
+        if (model) setSamples({ ...model, reopened, hasSetup: !!model.setup });
+      },
+    );
   }
   function applyGap(gap) {
     return run("Rebuilding full model", async () => {
       const updated = concepts.map((item, i) =>
         i === index
-          ? { ...item, values: { ...item.values, gap }, model: null }
+          ? { ...item, values: { ...samples.values, gap }, model: null }
           : item,
       );
       await build(updated, false);
@@ -536,7 +565,11 @@ function Workbench({
   }
   const exportDesign = () =>
     run("Verifying export", async () => {
-      const result = await api.studioExport(model.id, stage.current.capture());
+      const result = await api.studioExport(
+        model.id,
+        stage.current.capture(),
+        samples?.setup,
+      );
       if (result) setReceipt(result);
     });
   return (
@@ -556,6 +589,7 @@ function Workbench({
               index,
               phone,
               answer,
+              service,
               uncertain,
               task: task && {
                 ...task,
@@ -587,10 +621,17 @@ function Workbench({
             <button
               key={i}
               disabled={locked}
-              aria-pressed={index === i && !sculpt && !samples}
+              aria-pressed={index === i && !sculpt}
               onClick={() => select(i)}
             >
-              <small>{options.designs[c.kind].goal}</small>
+              <small>
+                {index === i && samples
+                  ? "Fit test"
+                  : options.designs[c.kind].goal}
+                {concepts.some(
+                  (other, j) => i !== j && other.title === c.title,
+                ) && " · " + (i + 1)}
+              </small>
               <strong>{c.title}</strong>
             </button>
           ))}
@@ -756,8 +797,14 @@ function Workbench({
             }}
             accept={accept}
             answer={answer}
+            service={service}
+            setService={setService}
             blocked={!canBuild}
             review={model && reviewing === model.id ? reviews[model.id] : null}
+            captureReview={(layout, question) =>
+              run("Capturing view", () => captureReview(layout, question))
+            }
+            canCapture={model?.id === ready}
             updateReview={(r) =>
               r
                 ? setReviews((prev) => ({ ...prev, [model.id]: r }))
@@ -772,6 +819,13 @@ function Workbench({
             kind={concept.kind}
             onReturn={() => setSamples(null)}
             onApply={applyGap}
+            onSetup={(field, value) => {
+              setSamples((prev) => ({
+                ...prev,
+                setup: { ...prev.setup, [field]: value },
+              }));
+              setReceipt(null);
+            }}
             disabled={!canBuild}
           />
         )}
@@ -802,6 +856,7 @@ function Workbench({
               )
             }
             task={task}
+            keep={visiblePlans}
             setTask={setTask}
             load={showSculpt}
             uncertain={uncertain}
@@ -849,6 +904,15 @@ export function Studio({ onClose }) {
   const stopAllowed =
     busy &&
     !["Verifying export", "Submitting sculpture", "Saving key"].includes(busy);
+  function leave(close) {
+    if (!project) return onClose();
+    return run("Closing project", async () => {
+      await api.studioClose(project.id);
+      drafts.current.clear();
+      if (close) onClose();
+      else setProject(null);
+    });
+  }
   return (
     <dialog
       className={"studio-dialog" + (project ? " studio-expanded" : "")}
@@ -856,7 +920,7 @@ export function Studio({ onClose }) {
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) onClose();
+        if (!busy) leave(true);
       }}
     >
       <header>
@@ -867,11 +931,7 @@ export function Studio({ onClose }) {
             <button
               className="button"
               disabled={!!busy}
-              onClick={() => {
-                drafts.current.clear();
-                setProject(null);
-                setError("");
-              }}
+              onClick={() => leave(false)}
             >
               <ChevronLeft size={14} />
               Change project
@@ -895,7 +955,7 @@ export function Studio({ onClose }) {
             className="icon-button"
             disabled={!!busy}
             aria-label="Close project studio"
-            onClick={onClose}
+            onClick={() => leave(true)}
           >
             <X size={20} />
           </button>

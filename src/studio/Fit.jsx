@@ -1,7 +1,15 @@
 import React, { useState } from "react";
-import { ArrowLeft, Check, Ruler } from "lucide-react";
+import { ArrowLeft, Check, Ruler, FolderOpen } from "lucide-react";
 
-export function FitTest({ model, kind, onBuild, onApply, onReturn, disabled }) {
+export function FitTest({
+  model,
+  kind,
+  onBuild,
+  onApply,
+  onReturn,
+  disabled,
+  onSetup,
+}) {
   const [choice, setChoice] = useState(null);
   const stand = kind === "stand";
   if (!model)
@@ -17,8 +25,11 @@ export function FitTest({ model, kind, onBuild, onApply, onReturn, disabled }) {
             : "body gauge and three rings"}{" "}
           before printing the full {stand ? "stand" : "capsule"}.
         </p>
-        <button className="button full" onClick={onBuild}>
+        <button className="button full" onClick={() => onBuild(false)}>
           Preview fit test
+        </button>
+        <button className="button full" onClick={() => onBuild(true)}>
+          <FolderOpen size={15} /> Open fit test
         </button>
       </div>
     );
@@ -36,6 +47,63 @@ export function FitTest({ model, kind, onBuild, onApply, onReturn, disabled }) {
             : model.values.bore + " mm bore · 10 mm engagement"}
         </p>
       </div>
+      {model.reopened && (
+        <div className="studio-calibration">
+          <h3>Saved measurements</h3>
+          <p>
+            {stand
+              ? model.values.width +
+                " mm wide · " +
+                model.values.slot +
+                " mm case slot · " +
+                model.values.back +
+                " mm support"
+              : model.values.depth +
+                " mm deep · " +
+                model.values.wall +
+                " mm wall"}{" "}
+            · {model.values.relief} mm raised detail
+          </p>
+          <p>
+            Apply to restore these dimensions with your chosen clearance. The
+            current artwork and colors stay in place.
+          </p>
+        </div>
+      )}
+      <details
+        className="studio-calibration"
+        open={!!model.reopened && !!model.hasSetup}
+      >
+        <summary>Print setup · optional</summary>
+        <label>
+          Printer
+          <input
+            maxLength={100}
+            value={model.setup?.printer ?? ""}
+            onChange={(e) => onSetup("printer", e.target.value)}
+          />
+        </label>
+        <label>
+          Material
+          <input
+            maxLength={100}
+            value={model.setup?.material ?? ""}
+            onChange={(e) => onSetup("material", e.target.value)}
+          />
+        </label>
+        <label>
+          Settings notes
+          <textarea
+            rows={3}
+            maxLength={500}
+            value={model.setup?.notes ?? ""}
+            onChange={(e) => onSetup("notes", e.target.value)}
+          />
+        </label>
+        <p>
+          Saved only in the fit test’s design.json when you export this set.
+        </p>
+      </details>
       <div className="studio-calibration">
         <h3>Print all four pieces</h3>
         <p>
@@ -54,7 +122,7 @@ export function FitTest({ model, kind, onBuild, onApply, onReturn, disabled }) {
         aria-label="Test clearances"
         className="studio-fit-options"
       >
-        <h3>Clearance {stand ? "per side" : "at the radius"}</h3>
+        <h3>{stand ? "Clearance per side" : "Radial clearance"}</h3>
         {model.gaps.map((gap, i) => (
           <button
             key={gap}

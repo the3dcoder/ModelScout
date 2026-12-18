@@ -1,11 +1,16 @@
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs/promises");
-const { rejectLinks, unchanged } = require("../files.cjs");
+const { rejectLinks } = require("../files.cjs");
 const path = require("node:path");
-const { analyze } = require("./project.cjs");
+const { analyze, readBounded } = require("./project.cjs");
 const { listProjects } = require("./github.cjs");
 const { designs, pairs } = require("./designs.cjs");
-const { buildModel, saveSet } = require("./models.cjs");
+const {
+  buildModel,
+  saveSet,
+  readFitTest,
+  printSetup,
+} = require("./models.cjs");
 const { models, generateConcepts, reviewRender } = require("./providers.cjs");
 const { meshyTask, downloadGlb } = require("./meshy.cjs");
 
@@ -102,7 +107,17 @@ function registerStudio({
     task = null;
     return next;
   }
-  const show = (model, kind, description) => {
+  const show = (model, kind, description, keep) => {
+    // Retain the four displayed concepts plus previews being built for a
+    // replacement collection. Cancelling must leave the previous set usable.
+    const visible = new Set(Array.isArray(keep) ? keep.slice(0, 8) : []);
+    for (const [id, old] of plans) {
+      if (
+        !visible.has(id) &&
+        (old.kind === "sculpture" || old.description.calibration)
+      )
+        plans.delete(id);
+    }
     const plan = {
       id: randomUUID(),
       model,
@@ -116,7 +131,8 @@ function registerStudio({
       },
     };
     plans.set(plan.id, plan);
-    if (plans.size > 10) plans.delete(plans.keys().next().value);
+    if (plans.size > 10)
+      plans.delete([...plans.keys()].find((id) => !visible.has(id)));
     return {
       id: plan.id,
       kind,
@@ -145,6 +161,13 @@ function registerStudio({
   });
   handle("studioStop", () => {
     job?.abort();
+  });
+  handle("studioClose", (id) => {
+    requireProject(id);
+    if (job) throw new Error("Wait for the current studio operation.");
+    project = inventory = task = lastExport = null;
+    plans.clear();
+    references.clear();
   });
   handle(
     "studioRepos",
@@ -197,13 +220,7 @@ function registerStudio({
       const stat = await fs.lstat(file);
       if (!stat.isFile() || stat.size > 4 * 1024 ** 2)
         throw new Error("Choose an image up to 4 MiB.");
-      const data = await fs.readFile(file, { signal });
-      await unchanged({
-        path: file,
-        size: stat.size,
-        mtime: stat.mtimeMs,
-        ctime: stat.ctimeMs,
-      });
+      const data = await readBounded(file, stat, signal);
       return artwork({ path: path.basename(file), data });
     }),
   );
@@ -239,34 +256,62 @@ function registerStudio({
     run(async (signal, input) => {
       requireProject(input.id);
       const result = await buildModel({ ...input, fit: false }, signal);
-      return show(result, input.kind, {
-        color: input.color,
-        motif: input.motif,
-        artwork: String(input.label || "").slice(0, 250),
-        design: String(input.title || "").slice(0, 80),
-      });
+      return show(
+        result,
+        input.kind,
+        {
+          color: input.color,
+          motif: input.motif,
+          artwork: String(input.label || "").slice(0, 250),
+          design: String(input.title || "").slice(0, 80),
+        },
+        input.keep,
+      );
     }),
   );
-  handle(
-    "studioFit",
-    run(async (signal, input) => {
+  function buildFit(restore) {
+    return run(async (signal, input) => {
       requireProject(input.id);
-      const { kind, values, color } = input;
+      const { kind, color } = input;
+      let { values } = input,
+        setup;
+      if (restore) {
+        const choice = await dialog.showOpenDialog(win, {
+          title: "Open a fit test design.json",
+          properties: ["openFile"],
+          filters: [{ name: "Model Scout fit test", extensions: ["json"] }],
+        });
+        if (choice.canceled) return null;
+        ({ values, setup } = await readFitTest(
+          choice.filePaths[0],
+          kind,
+          signal,
+        ));
+      }
       const result = await buildModel(
         { kind, values, color, fit: true },
         signal,
       );
-      return show(result, kind + "-fit", {
-        design: designs[kind].title + " fit test",
-        color,
-        calibration: {
-          family: kind,
-          clearancesMm: result.gaps,
-          measurement: kind === "stand" ? "per side" : "radial",
+      const preview = show(
+        result,
+        kind + "-fit",
+        {
+          design: designs[kind].title + " fit test",
+          color,
+          calibration: {
+            family: kind,
+            clearancesMm: result.gaps,
+            measurement: kind === "stand" ? "per side" : "radial",
+            setup,
+          },
         },
-      });
-    }),
-  );
+        input.keep,
+      );
+      return { ...preview, setup };
+    });
+  }
+  handle("studioFit", buildFit(false));
+  handle("studioOpenFit", buildFit(true));
   handle(
     "studioSculpt",
     run(async (signal, input) => {
@@ -287,7 +332,7 @@ function registerStudio({
   );
   handle(
     "studioDownload",
-    run(async (signal, id) => {
+    run(async (signal, id, keep) => {
       if (
         !task ||
         id !== task.id ||
@@ -299,21 +344,34 @@ function registerStudio({
         { glb: await downloadGlb(task.download, signal), parts: [] },
         "sculpture",
         { provider: "Meshy", taskId: id },
+        keep,
       );
     }),
   );
   handle(
     "studioExport",
-    run(async (_signal, id, preview) => {
+    run(async (_signal, id, preview, setup) => {
       const plan = plans.get(id);
       if (!plan || plan.id !== id)
         throw new Error("Review the current preview before exporting.");
+      const { calibration } = plan.description;
+      const description =
+        calibration && setup !== undefined
+          ? {
+              ...plan.description,
+              calibration: { ...calibration, setup: printSetup(setup) },
+            }
+          : plan.description;
       const dest = await dialog.showOpenDialog(win, {
         title: "Create a new model set here",
         properties: ["openDirectory", "createDirectory"],
       });
       if (dest.canceled) return null;
-      lastExport = await saveSet(dest.filePaths[0], plan, preview);
+      lastExport = await saveSet(
+        dest.filePaths[0],
+        { ...plan, description },
+        preview,
+      );
       return lastExport;
     }),
   );

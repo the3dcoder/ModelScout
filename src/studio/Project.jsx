@@ -10,6 +10,18 @@ import {
 } from "lucide-react";
 
 const api = window.scout;
+const quantity = (value, unit) =>
+  value.toLocaleString() + " " + unit + (value === 1 ? "" : "s");
+function EvidenceCounts({ counts, scope }) {
+  return (
+    <p>
+      {scope} · {quantity(counts.documents, "document")},{" "}
+      {quantity(counts.code, "source or config file")},{" "}
+      {quantity(counts.visuals, "image")}
+      {counts.other ? ", " + quantity(counts.other, "other file") : ""}.
+    </p>
+  );
+}
 export function Start({ run, load, progress, busy }) {
   const [repos, setRepos] = useState(null),
     [name, setName] = useState("");
@@ -237,20 +249,10 @@ export function Evidence({
           </select>
         </label>
         <details>
-          <summary>
-            {counts.seen.toLocaleString()} files · View evidence
-          </summary>
-          <p>
-            Entire project · {counts.documents} documents, {counts.code} source
-            and config files, {counts.visuals} images, {counts.other} other
-            files.
-          </p>
+          <summary>{quantity(counts.seen, "file")} · View evidence</summary>
+          <EvidenceCounts counts={counts} scope="Entire project" />
           {project.apps.length > 1 && (
-            <p>
-              This app · {project.appCounts.documents} documents,{" "}
-              {project.appCounts.code} source and config files,{" "}
-              {project.appCounts.visuals} images.
-            </p>
+            <EvidenceCounts counts={project.appCounts} scope="This app" />
           )}
           {project.evidence.map((path) => (
             <p key={path}>{path}</p>

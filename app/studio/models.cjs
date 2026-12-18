@@ -3,7 +3,89 @@ const path = require("node:path");
 const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const { rejectLinks, inside, hashFile } = require("../files.cjs");
-const { parameters, designs } = require("./designs.cjs");
+const { readBounded } = require("./project.cjs");
+const { parameters, designs, fitOptions } = require("./designs.cjs");
+
+function printSetup(input = {}) {
+  const setup = {};
+  for (const [field, limit] of Object.entries({
+    printer: 100,
+    material: 100,
+    notes: 500,
+  })) {
+    const value = input?.[field];
+    if (value === undefined) continue;
+    if (
+      typeof value !== "string" ||
+      value.length > limit ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)
+    )
+      throw new Error(
+        "Check the fit test's printer, material and settings notes.",
+      );
+    if (value.trim()) setup[field] = value.trim();
+  }
+  return Object.keys(setup).length ? setup : undefined;
+}
+
+// Read only dimensions and setup text. Never follow paths, mesh names or links.
+async function readFitTest(file, kind, signal) {
+  await rejectLinks(file);
+  const stat = await fs.lstat(file);
+  const limit = 64 * 1024;
+  if (
+    !stat.isFile() ||
+    stat.size < 2 ||
+    stat.size > limit ||
+    path.extname(file).toLowerCase() !== ".json"
+  )
+    throw new Error("Choose a fit test design.json up to 64 KiB.");
+  const buffer = await readBounded(file, stat, signal);
+  let data;
+  try {
+    data = JSON.parse(buffer.toString("utf8"));
+  } catch {
+    throw new Error(
+      "Could not read this fit test. Choose its exported design.json.",
+    );
+  }
+  if (data?.version !== 1 || !["stand-fit", "capsule-fit"].includes(data.kind))
+    throw new Error("Select a fit test design.json from Model Scout.");
+  if (data.kind !== kind + "-fit")
+    throw new Error(
+      "Switch Model family to " +
+        (data.kind === "stand-fit"
+          ? "Workout phone stand"
+          : "Hidden log capsule") +
+        " before opening this fit test.",
+    );
+  const { calibration, measurementsMm: m, previewTiltDegrees: angle } = data;
+  const stand = kind === "stand";
+  if (
+    !m ||
+    typeof m !== "object" ||
+    Array.isArray(m) ||
+    Object.hasOwn(m, "angle") ||
+    (stand ? !Number.isFinite(angle) : angle !== undefined) ||
+    Object.keys(designs[kind].fields).some(
+      (key) => key !== "angle" && !Object.hasOwn(m, key),
+    )
+  )
+    throw new Error("Missing or invalid fit test measurements.");
+  const values = parameters(kind, stand ? { ...m, angle } : m);
+  const gaps = fitOptions(kind, values);
+  if (
+    calibration?.family !== kind ||
+    calibration.measurement !== (stand ? "per side" : "radial") ||
+    !Array.isArray(calibration.clearancesMm) ||
+    calibration.clearancesMm.length !== gaps.length ||
+    !gaps.every((gap, i) => calibration.clearancesMm[i] === gap)
+  )
+    throw new Error(
+      "Fit test clearances do not match its measurements. Check the original design.json.",
+    );
+  return { values, setup: printSetup(calibration.setup) };
+}
 
 const physical = (file) =>
   file.replace(
@@ -80,15 +162,33 @@ function pngBytes(png) {
   return b;
 }
 
+function exportName(plan, created) {
+  const title = String(plan.description?.project || "")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .slice(0, 42)
+    .toWellFormed()
+    .replace(/^-|[-\uFFFD]+$/g, "");
+  const localDate = [
+    created.getFullYear(),
+    String(created.getMonth() + 1).padStart(2, "0"),
+    String(created.getDate()).padStart(2, "0"),
+  ].join("-");
+  return [
+    title || "Studio",
+    plan.kind,
+    localDate,
+    crypto.randomBytes(5).toString("hex"),
+  ].join("-");
+}
+
 async function saveSet(parent, plan, preview) {
   await rejectLinks(parent);
   const root = await fs.realpath(parent);
   if (plan.folder && inside(plan.folder, root))
     throw new Error("Choose an export location outside the source project.");
-  const directory = path.join(
-    root,
-    "Studio-" + plan.kind + "-" + crypto.randomUUID().slice(0, 12),
-  );
+  const created = new Date();
+  const directory = path.join(root, exportName(plan, created));
   const png = preview ? pngBytes(preview) : null;
   await fs.mkdir(directory);
   const files = [];
@@ -115,7 +215,7 @@ async function saveSet(parent, plan, preview) {
     const { angle, ...measurementsMm } = values || {};
     const receipt = {
       version: 1,
-      created: new Date().toISOString(),
+      created: created.toISOString(),
       ...plan.description,
       kind: plan.kind,
       measurementsMm: values ? measurementsMm : undefined,
@@ -143,4 +243,4 @@ async function saveSet(parent, plan, preview) {
     );
   }
 }
-module.exports = { buildModel, saveSet, pngBytes };
+module.exports = { buildModel, saveSet, pngBytes, readFitTest, printSetup };

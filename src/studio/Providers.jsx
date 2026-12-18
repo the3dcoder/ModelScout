@@ -104,14 +104,15 @@ export function Designer({
   edit,
   accept,
   answer,
+  service,
+  setService,
   blocked,
   review,
+  captureReview,
+  canCapture,
   updateReview,
 }) {
-  const [provider, setProvider] = useState("codex"),
-    [model, setModel] = useState(""),
-    [search, setSearch] = useState(true),
-    [attach, setAttach] = useState(true);
+  const { provider, model, search, attach } = service;
   const codex = provider === "codex";
   return (
     <section className="studio-section">
@@ -121,10 +122,9 @@ export function Designer({
         <select
           aria-label="Design service"
           value={provider}
-          onChange={(e) => {
-            setProvider(e.target.value);
-            setModel("");
-          }}
+          onChange={(e) =>
+            setService({ ...service, provider: e.target.value, model: "" })
+          }
         >
           <option value="codex">ChatGPT via Codex</option>
           <option value="openai">OpenAI API</option>
@@ -152,12 +152,24 @@ export function Designer({
           <input
             value={model}
             placeholder={options.models[provider] || "Codex default"}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => setService({ ...service, model: e.target.value })}
           />
         </label>
       </details>
       {review ? (
         <div className="render-review">
+          <label>
+            Capture layout
+            <select
+              aria-label="Capture layout"
+              value={review.layout}
+              disabled={!canCapture}
+              onChange={(e) => captureReview(e.target.value, review.brief)}
+            >
+              <option value="single">Current view</option>
+              <option value="sheet">Front, side, rear and top</option>
+            </select>
+          </label>
           <img src={review.image} alt="Render to send" />
           <label>
             Review question
@@ -224,7 +236,9 @@ export function Designer({
             <input
               type="checkbox"
               checked={search}
-              onChange={(e) => setSearch(e.target.checked)}
+              onChange={(e) =>
+                setService({ ...service, search: e.target.checked })
+              }
             />
             Research public references first
           </label>
@@ -232,7 +246,9 @@ export function Designer({
             <input
               type="checkbox"
               checked={attach}
-              onChange={(e) => setAttach(e.target.checked)}
+              onChange={(e) =>
+                setService({ ...service, attach: e.target.checked })
+              }
             />
             Include selected artwork
           </label>
@@ -292,6 +308,7 @@ export function Sculpt({
   prompt,
   setPrompt,
   task,
+  keep,
   setTask,
   load,
   uncertain,
@@ -424,7 +441,7 @@ export function Sculpt({
               className="button full"
               onClick={() =>
                 run("Opening sculpture", async () =>
-                  load(await api.studioDownload(task.id)),
+                  load(await api.studioDownload(task.id, keep)),
                 )
               }
             >
