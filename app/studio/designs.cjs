@@ -95,6 +95,29 @@ const designs = {
       relief,
     },
   },
+  crest: {
+    title: "Hanging relief crest",
+    goal: "Promotional",
+    note: "A stepped silhouette with a raised emblem and a reinforced eyelet at the top. Check the cord diameter and the thinnest strokes before printing.",
+    fields: {
+      width: field("Crest width", 64, 130, 90),
+      thickness,
+      hole: field("Eyelet bore", 4, 8, 5, 0.5),
+      relief,
+    },
+  },
+  caddy: {
+    title: "Twin pen caddy",
+    goal: "Functional",
+    note: "Two pen wells of different heights share a base with a shallow tray. Measure your pens and check balance with the wells loaded.",
+    fields: {
+      width: field("Caddy width", 110, 175, 140),
+      height: field("Tall well height", 42, 90, 64),
+      bore: field("Inside diameter of each well", 16, 32, 24),
+      wall,
+      relief,
+    },
+  },
 };
 const pairs = {
   trails: ["token", "capsule"],
@@ -154,4 +177,44 @@ function fitOptions(kind, input) {
   return [0, 1, 2].map((i) => (start + i * step) / 1000);
 }
 
-module.exports = { designs, pairs, parameters, fitOptions };
+// Screen coordinates, positive Y down. Every directed edge must leave a
+// central disk free for the mark. This also keeps scaled terraces nested.
+function normalizeOutline(outline) {
+  if (!Array.isArray(outline) || outline.length < 6 || outline.length > 32)
+    throw new Error("An outline needs 6 to 32 points.");
+  const points = [];
+  for (const point of outline) {
+    if (
+      !Array.isArray(point) ||
+      point.length !== 2 ||
+      ![point[0], point[1]].every(
+        (n) => Number.isFinite(n) && n >= 0 && n <= 100,
+      )
+    )
+      throw new Error("Outline points need two coordinates between 0 and 100.");
+    points.push([point[0], point[1]]);
+  }
+  let turn = 0,
+    winding;
+  for (let i = 0; i < points.length; i++) {
+    const [x, y] = points[i],
+      [u, v] = points[(i + 1) % points.length];
+    const length = Math.hypot(u - x, v - y);
+    if (length < 4 - 1e-9)
+      throw new Error("Keep outline points at least 4 units apart.");
+    const cross = (x - 50) * (v - 50) - (y - 50) * (u - 50);
+    winding ??= Math.sign(cross);
+    if ((winding * cross) / length < 24 - 1e-9)
+      throw new Error(
+        "Keep outline points in order around (50, 50) with 24 units of central clearance.",
+      );
+    const dot = (x - 50) * (u - 50) + (y - 50) * (v - 50);
+    turn += Math.atan2(Math.abs(cross), dot);
+  }
+  // Monotonic polar order alone admits loops that wind more than once.
+  if (Math.abs(turn - 2 * Math.PI) > 1e-7)
+    throw new Error("The outline must go around the center exactly once.");
+  return winding > 0 ? points : points.reverse();
+}
+
+module.exports = { designs, pairs, parameters, fitOptions, normalizeOutline };
