@@ -7,6 +7,14 @@ GitHub had no open issues or pull requests at assessment time. That does not mea
 the product backlog is empty. The items below distinguish reproduced defects
 from proposed features. The reliability fixes below are implemented in 0.4.1.
 
+## 0.6.0 project studio
+
+See the [studio guide](PROJECT_STUDIO.md) for the initial design and export workflow.
+Next evaluate the owner's first live generations and physical fit trials, including
+repeatability of the indexed camera stand and cap clearance. Keep these results
+separate from digital checks. [Parallel session prompts](STUDIO_SESSIONS.md)
+cover project evidence, print geometry, provider reliability and visual review.
+
 ## 0.5.2 game asset library
 
 Implemented: all-regular-file game scanning, family/extensionless filters, local

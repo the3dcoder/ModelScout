@@ -12,6 +12,7 @@ args.push(
     "geometry",
     "reliability",
     "game-assets",
+    "studio",
   ].map((name) => `tests/${name}.test.cjs`),
 );
 const result = spawnSync(process.execPath, args, {
@@ -19,4 +20,4 @@ const result = spawnSync(process.execPath, args, {
   env: process.env,
 });
 if (result.error) throw result.error;
-process.exitCode = result.status || 0;
+process.exitCode = result.status ?? 1;

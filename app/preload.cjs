@@ -1,5 +1,18 @@
 const { contextBridge, ipcRenderer } = require("electron");
 const names = [
+  "studioSettings",
+  "studioKey",
+  "studioStop",
+  "studioRepos",
+  "studioRead",
+  "studioConcepts",
+  "studioBuild",
+  "studioExport",
+  "studioReveal",
+  "studioSculpt",
+  "studioDownload",
+  "studioReview",
+  "studioArtwork",
   "info",
   "notices",
   "chooseFolders",
@@ -65,5 +78,10 @@ api.onThumbnail = (callback) => {
   const listener = (_event, data) => callback(data);
   ipcRenderer.on("scout:thumbnail", listener);
   return () => ipcRenderer.removeListener("scout:thumbnail", listener);
+};
+api.onStudioProgress = (callback) => {
+  const listener = (_event, data) => callback(data);
+  ipcRenderer.on("scout:studioProgress", listener);
+  return () => ipcRenderer.removeListener("scout:studioProgress", listener);
 };
 contextBridge.exposeInMainWorld("scout", api);

@@ -7,6 +7,9 @@ Model Scout's original source is MIT licensed. This does not relicense its depen
 | Electron | MIT, with Chromium's separate notices | Desktop runtime |
 | React / React DOM | MIT | Interface |
 | Three.js | MIT | Rendering, loaders, MTL parsing, STL export |
+| Manifold (manifold-3d) | Apache-2.0 | Local solid geometry and boolean operations |
+| D3 Contour, D3 Array, InternMap | ISC | Tracing emblem outlines for raised artwork |
+| node-tar (tar-reader) | BlueOak-1.0.0 | Stream GitHub source snapshots without extraction |
 | Lucide | ISC | Icons |
 | SQLite | Public domain | Local catalog |
 | yauzl and its dependencies | MIT | ZIP reading |

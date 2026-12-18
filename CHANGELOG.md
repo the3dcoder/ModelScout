@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Add Project studio for local folders and GitHub projects, including a coverage report, editable design brief, artwork selection and raised outlines.
+- Generate promotional and functional pairs with eight local model families, editable measurements and orbit previews. Export verified GLB, PNG, JSON and individual local STL parts.
+- Add a two-piece workout phone stand with four indexed angles and a portrait or landscape fit guide. Add a two-piece cache capsule with editable radial clearance.
+- Support user-initiated design and render review through Codex, OpenAI or Claude, plus separately reviewed Meshy jobs with task tracking and GLB preview.
+- Add retained studio tests and apply retained-fixture mode to the manual Windows build workflow.
+
 ## 0.5.2
 
 - Add game-library scanning of all regular file types, including editor sources,

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Grid2X2,
+  DraftingCompass,
   List,
   Star,
   Tag,
@@ -40,6 +41,7 @@ import { MeshPanel } from "./MeshPanel";
 import { CollectionList, CollectionEditor } from "./Collections";
 import { GeometryPanel } from "./GeometryPanel";
 import { AssetLibrary } from "./AssetLibrary";
+import { Studio } from "./studio/Studio";
 import { RasterPreview, hasRasterPreview } from "./RasterPreview";
 import "./styles.css";
 const api = window.scout;
@@ -444,6 +446,13 @@ function App() {
           </div>
         </div>
         <div className="top-actions">
+          <Button
+            icon={DraftingCompass}
+            disabled={busy || running}
+            onClick={() => setModal("studio")}
+          >
+            Project studio
+          </Button>
           <span className="local-tag">
             <ShieldCheck size={14} /> Local by default
           </span>
@@ -456,6 +465,7 @@ function App() {
           </button>
         </div>
       </header>
+      {modal === "studio" && <Studio onClose={() => setModal(null)} />}
       <div className="workspace">
         <aside className="sidebar">
           <div className="sidebar-head">
