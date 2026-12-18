@@ -21,6 +21,47 @@ has been explicitly authorized. Keep generated outputs and release candidates.
    WASM hashes against pinned upstream revisions and packages sources/notices
    with the executable. Keep the generated SHA-256 file with the ZIP.
 
+## Local acceptance, 0.7.0
+
+On Windows x64 with Node 24.18.0, the retained suite passed 65 core tests
+and all 11 desktop workflows from source and again against the unpacked app.
+The four destructive core exclusions, duplicate copy substitution and omitted
+collection removal described under 0.5.2 still apply. Formatting, production
+build and runtime audit passed with zero audit findings. Vite still reports
+a shared chunk over 500 kB.
+
+The Windows x64 portable executable and unpacked app are unsigned. The
+executable and ZIP matched their SHA-256 receipts. All 20 ZIP entries
+were checked against the release bundle. The four pinned source archives
+were reused after checking their previous SHA-256 manifest. The bundler
+checked both importer binaries against the pinned upstream revisions.
+The desktop workflows ran against the unpacked executable. The portable
+launcher itself was not exercised.
+
+- Generated folders and in-memory tarballs covered app ranking, nested
+  companions, platform artwork, skip rules, budgets, links and cancellation.
+  Switching apps retained each draft and invalidated old exports and references
+  for the newly selected app. A reference opened only through a simulated
+  browser after a click.
+- Real Manifold geometry checks covered 20 fit sets, closed meshes, separate
+  parts and insertion paths. A regression test reproduced export failure
+  after 11 sample previews. The fix preserves both full designs. A desktop
+  check exported four stand test STLs, reopened the receipt after closing
+  Studio, restored a 30° tilt and applied 0.27 mm clearance with changed
+  artwork. Malformed, inconsistent, oversized and mismatched receipts were
+  rejected. The compact capsule test also verified dismissing without applying.
+- Camera checks covered keyboard operation, framing, resizing, guide
+  exclusion, active-view PNG export and WebGL disposal. The review sheet
+  measures 960 × 960 pixels. Inspected the packaged sample layout, review
+  sheet and landscape guide. Compared 18 packaged app files with source or
+  current build outputs and verified the unpacked Manifold WASM and GLB exporter.
+- All generation services and the Codex process used simulated results.
+  Tests covered refusal, truncation, rate limits, missing citations, expired
+  links and an uncertain submission followed by recovery via task ID.
+  This wave used fictional projects. Live GitHub detection, the installed CLI,
+  service output, physical fit, stability and camera repeatability remain
+  outside these checks.
+
 ## Local acceptance, 0.6.0
 
 The retained suite passed 38 core tests and all nine desktop workflows from

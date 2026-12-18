@@ -34,6 +34,11 @@ account signed into GitHub CLI. Opening a repository requests the current commit
 and its source snapshot from GitHub. Filtering happens on this PC after download.
 The reader does not check out, run, edit or upload repository code.
 
+While a project is open, the studio keeps app selections, edited briefs,
+artwork, task details and measurements in memory. Switching apps is local.
+Open a research reference only if you trust its destination. Clicking it opens
+the HTTPS address in your default browser, which contacts that site.
+
 **Send & generate models** uses the selected service. The optional research
 step sends the reviewed brief and research instructions. Web queries can include
 those details. The design step sends the brief, design rules, any research notes
@@ -52,5 +57,8 @@ for cloud identification. Clearing that key inside Studio only changes Studio.
 **Start Meshy generation** sends the reviewed prompt and model settings.
 Checking an existing job sends its task ID. Opening a completed result downloads
 a signed GLB from Meshy's asset service. Closing Studio does not cancel a paid job.
-Exports can include the project name, revision, relative artwork name, visible
-branding, design details and Meshy task ID. Review exported files before sharing.
+Exports can include the project name, relative app folder, revision, relative
+artwork name, visible branding, design details and Meshy task ID. Optional
+printer, material and settings notes go in the fit test's `design.json`.
+Opening a fit test reads its dimensions and setup locally. Notes stay out
+of generation and review requests. Review exported files before sharing.

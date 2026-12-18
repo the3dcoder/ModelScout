@@ -7,6 +7,19 @@ GitHub had no open issues or pull requests at assessment time. That does not mea
 the product backlog is empty. The items below distinguish reproduced defects
 from proposed features. The reliability fixes below are implemented in 0.4.1.
 
+## 0.7.0 studio workbench
+
+The [parallel sessions](STUDIO_SESSIONS.md) added per-app evidence and draft
+switching, clearance samples, explicit provider recovery, keyboard views and
+multi-view review. Exported test measurements and setup notes can be reopened
+after printing. See [Project studio](PROJECT_STUDIO.md) for instructions.
+
+Next compare the three clearances in the owner's printer and material, then
+check the full stand at all four angles and the full cap after repeated use.
+Check each desired service separately in the app, including an annotated
+research result and a captured review sheet. Keep real provider and print
+outcomes separate from the simulated and digital checks.
+
 ## 0.6.0 project studio
 
 See the [studio guide](PROJECT_STUDIO.md) for the initial design and export workflow.
