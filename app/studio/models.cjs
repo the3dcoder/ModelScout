@@ -12,19 +12,24 @@ const physical = (file) =>
   );
 function buildModel(input, signal = new AbortController().signal) {
   signal.throwIfAborted();
-  const { kind, values, color, motif, art } = input;
-  parameters(kind, values);
+  const { kind, color, motif, art } = input;
+  const fit = input.fit === true;
+  if (fit && !["stand", "capsule"].includes(kind))
+    throw new Error("Choose the workout stand or capsule to build a fit test.");
+  const values = parameters(kind, input.values);
   if (
     !/^#[\da-f]{6}$/i.test(color) ||
-    !(art instanceof Uint8Array) ||
-    art.length !== 192 * 192 ||
-    !["classic", "radial", "minimal"].includes(motif)
+    (!fit &&
+      (!(art instanceof Uint8Array) ||
+        art.length !== 192 * 192 ||
+        !["classic", "radial", "minimal"].includes(motif)))
   )
     throw new Error("Review the color, motif and artwork.");
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, "model-worker.cjs"), {
       workerData: {
         kind,
+        fit,
         values,
         color,
         motif,
@@ -121,9 +126,10 @@ async function saveSet(parent, plan, preview) {
         triangles,
         volumeCm3: volume,
       })),
-      note:
-        designs[plan.kind]?.note ||
-        "Sculptural concept. Review dimensions and topology separately.",
+      note: plan.description?.calibration
+        ? "Clearance samples only. Print the gauge and mates with the same material and settings as the final object. Apply the best fit to the full model."
+        : designs[plan.kind]?.note ||
+          "Sculptural concept. Review dimensions and topology separately.",
       files,
     };
     await save("design.json", JSON.stringify(receipt, null, 2) + "\n");

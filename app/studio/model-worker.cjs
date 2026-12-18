@@ -1,19 +1,23 @@
 const { workerData, parentPort } = require("node:worker_threads");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { createParts } = require("./solids.cjs");
+const { createParts, createFitParts } = require("./solids.cjs");
 const { inspectTriangles } = require("../mesh-worker.cjs");
 
 async function build() {
-  const { modulePath, three, kind, values, art, motif, color } = workerData;
+  const { modulePath, three, kind, values, art, motif, color, fit } =
+    workerData;
   const { default: Module } = await import(pathToFileURL(modulePath).href);
   const kernel = await Module();
   kernel.setup();
   const {
     parts,
     highlights,
+    gaps,
     values: measurements,
-  } = createParts(kernel, kind, values, art, motif);
+  } = fit
+    ? createFitParts(kernel, kind, values)
+    : createParts(kernel, kind, values, art, motif);
   const load = (file) => import(pathToFileURL(path.join(three, file)).href);
   const T = await load("build/three.module.js");
   const { STLExporter } = await load("examples/jsm/exporters/STLExporter.js");
@@ -99,7 +103,7 @@ async function build() {
   const glb = new Uint8Array(
     await new GLTFExporter().parseAsync(scene, { binary: true }),
   );
-  return { glb, parts: models, values: measurements };
+  return { glb, parts: models, values: measurements, gaps };
 }
 build()
   .then((result) => parentPort.postMessage({ result }))

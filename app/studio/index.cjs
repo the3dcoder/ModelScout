@@ -37,8 +37,9 @@ function registerStudio({
   requireIdle,
   openAIKey,
 }) {
-  let job, project, lastExport, task;
+  let job, inventory, project, lastExport, task;
   const plans = new Map();
+  const references = new Map();
   const keys = {};
   const key = (p) =>
     Object.hasOwn(keys, p) ? keys[p] : p === "openai" ? openAIKey() : "";
@@ -58,6 +59,7 @@ function registerStudio({
       try {
         return await action(job.signal, ...args);
       } catch (error) {
+        if (error.code === "MESHY_SUBMISSION_UNCERTAIN") throw error;
         if (job.signal.aborted)
           throw new Error("Cancelled. Your last preview is available.");
         throw error;
@@ -70,6 +72,36 @@ function registerStudio({
     if (!project || project.id !== id)
       throw new Error("Reopen the project before generating.");
   }
+  function chooseApp(source, selected) {
+    if (!selected) throw new Error("Select an app from the current project.");
+    const { apps, origin, counts, skipped, domainNames } = source;
+    const { id: appId, candidates, counts: appCounts, ...evidence } = selected;
+    const next = {
+      ...evidence,
+      appId,
+      appCounts,
+      origin,
+      counts,
+      skipped,
+      domainNames,
+      apps: apps.map(({ id, title, root, platforms, domain }) => ({
+        id,
+        title,
+        root,
+        platforms,
+        domain,
+      })),
+      candidates: candidates.map(artwork),
+      id: randomUUID(),
+    };
+    if (source !== inventory) references.clear();
+    inventory = source;
+    project = next;
+    plans.clear();
+    lastExport = null;
+    task = null;
+    return next;
+  }
   const show = (model, kind, description) => {
     const plan = {
       id: randomUUID(),
@@ -78,6 +110,7 @@ function registerStudio({
       folder: project.origin.folder,
       description: {
         project: project.title,
+        applicationRoot: project.root,
         revision: project.origin.revision,
         ...description,
       },
@@ -89,6 +122,7 @@ function registerStudio({
       kind,
       glb: model.glb,
       values: model.values,
+      gaps: model.gaps,
       parts: model.parts.map(({ name, dimensions, triangles, volume }) => ({
         name,
         dimensions,
@@ -132,11 +166,18 @@ function registerStudio({
         if (!win.isDestroyed())
           win.webContents.send("scout:studioProgress", counts);
       });
-      project = { ...result, id: randomUUID() };
-      plans.clear();
-      task = null;
-      const candidates = project.candidates.map(artwork);
-      return { ...project, candidates };
+      signal.throwIfAborted();
+      return chooseApp(result, result.apps[0]);
+    }),
+  );
+  handle(
+    "studioChooseApp",
+    run(async (_signal, projectId, appId) => {
+      requireProject(projectId);
+      return chooseApp(
+        inventory,
+        inventory.apps.find((item) => item.id === appId),
+      );
     }),
   );
   handle(
@@ -175,18 +216,54 @@ function registerStudio({
         signal,
       });
     });
-  handle("studioConcepts", designRequest(generateConcepts));
+  handle(
+    "studioConcepts",
+    designRequest(async (input, context) => {
+      const result = await generateConcepts(input, context);
+      references.set(project.appId, new Set(result.sources));
+      return result;
+    }),
+  );
+  handle("studioReference", async (id, url) => {
+    requireProject(id);
+    if (!references.get(project.appId)?.has(url))
+      throw new Error("Choose a reference from the latest design research.");
+    const address = new URL(url);
+    if (address.protocol !== "https:" || address.username || address.password)
+      throw new Error("Only HTTPS references are supported.");
+    await shell.openExternal(address.href);
+  });
   handle("studioReview", designRequest(reviewRender));
   handle(
     "studioBuild",
     run(async (signal, input) => {
       requireProject(input.id);
-      const result = await buildModel(input, signal);
+      const result = await buildModel({ ...input, fit: false }, signal);
       return show(result, input.kind, {
         color: input.color,
         motif: input.motif,
         artwork: String(input.label || "").slice(0, 250),
         design: String(input.title || "").slice(0, 80),
+      });
+    }),
+  );
+  handle(
+    "studioFit",
+    run(async (signal, input) => {
+      requireProject(input.id);
+      const { kind, values, color } = input;
+      const result = await buildModel(
+        { kind, values, color, fit: true },
+        signal,
+      );
+      return show(result, kind + "-fit", {
+        design: designs[kind].title + " fit test",
+        color,
+        calibration: {
+          family: kind,
+          clearancesMm: result.gaps,
+          measurement: kind === "stand" ? "per side" : "radial",
+        },
       });
     }),
   );
@@ -203,6 +280,7 @@ function registerStudio({
         id: task.id,
         status: task.status,
         progress: task.progress,
+        notice: task.notice,
         ready: !!task.download && task.status === "SUCCEEDED",
       };
     }),

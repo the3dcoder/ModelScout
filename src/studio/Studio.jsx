@@ -15,6 +15,7 @@ import { Start, Evidence } from "./Project";
 import { Designer, Sculpt } from "./Providers";
 import { traceMark } from "./artwork";
 import { Stage } from "./Stage";
+import { FitTest } from "./Fit";
 import "./studio.css";
 const api = window.scout;
 
@@ -76,6 +77,7 @@ function Measurements({
   blocked,
   guide,
   setGuide,
+  previewFit,
 }) {
   return (
     <section className="studio-section">
@@ -94,6 +96,9 @@ function Measurements({
           ))}
         </select>
       </label>
+      {["stand", "capsule"].includes(concept.kind) && (
+        <FitTest kind={concept.kind} onBuild={previewFit} />
+      )}
       {concept.kind === "stand" && (
         <div className="studio-fit">
           <label>
@@ -242,12 +247,21 @@ function Measurements({
   );
 }
 
-function Workbench({ project: p, options, configure, run, locked, report }) {
-  const [domain, setDomain] = useState(p.domain),
+function Workbench({
+  project: p,
+  options,
+  configure,
+  run,
+  locked,
+  report,
+  chooseApp,
+  draft,
+}) {
+  const [domain, setDomain] = useState(draft?.domain ?? p.domain),
     [selection, setSelection] = useState(
-      p.candidates.length ? "0" : "initials",
+      draft?.selection ?? (p.candidates.length ? "0" : "initials"),
     );
-  const [extra, setExtra] = useState(null);
+  const [extra, setExtra] = useState(draft?.extra ?? null);
   const candidates = extra ? [...p.candidates, extra] : p.candidates;
   const pickArt = () =>
     run("Choosing artwork", async () => {
@@ -256,31 +270,35 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
       setExtra({ ...image, id: crypto.randomUUID() });
       setSelection(String(p.candidates.length));
     });
-  const [threshold, setThreshold] = useState(74),
-    [inverted, setInverted] = useState(false),
+  const [threshold, setThreshold] = useState(draft?.threshold ?? 74),
+    [inverted, setInverted] = useState(draft?.inverted ?? false),
     [trace, setTrace] = useState(null);
-  const [brief, setBrief] = useState(() =>
-    initialBrief(p, p.domain, options.pairs[p.domain]),
+  const [brief, setBrief] = useState(
+    () => draft?.brief ?? initialBrief(p, p.domain, options.pairs[p.domain]),
   );
-  const [edited, setEdited] = useState(false),
+  const [edited, setEdited] = useState(draft?.edited ?? false),
     [tab, setTab] = useState("Design");
-  const [concepts, setConcepts] = useState(() =>
-      localPair(options, p, p.domain),
+  const [concepts, setConcepts] = useState(
+      () => draft?.concepts ?? localPair(options, p, p.domain),
     ),
-    [index, setIndex] = useState(0);
-  const [answer, setAnswer] = useState(null),
-    [task, setTask] = useState(null),
+    [index, setIndex] = useState(draft?.index ?? 0);
+  const [answer, setAnswer] = useState(draft?.answer ?? null),
+    [task, setTask] = useState(draft?.task ?? null),
     [sculpt, setSculpt] = useState(null);
+  const [uncertain, setUncertain] = useState(draft?.uncertain ?? false);
+  const [samples, setSamples] = useState(null);
   const [ready, setReady] = useState(null),
     [receipt, setReceipt] = useState(null);
   const [reviews, setReviews] = useState({}),
     [reviewing, setReviewing] = useState(null);
-  const [phone, setPhone] = useState({
-    mode: "off",
-    Width: "76",
-    Height: "155",
-    Thickness: "11",
-  });
+  const [phone, setPhone] = useState(
+    draft?.phone ?? {
+      mode: "off",
+      Width: "76",
+      Height: "155",
+      Thickness: "11",
+    },
+  );
   const stage = useRef(null),
     tools = useRef(null);
   const concept = concepts[index],
@@ -296,7 +314,9 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
   ]);
   const traced = trace?.signature === signature ? trace : null;
   const model =
-    sculpt || (concept.signature === signature ? concept.model : null);
+    samples ||
+    sculpt ||
+    (concept.signature === signature ? concept.model : null);
   const guide = {
     ...phone,
     valid:
@@ -317,7 +337,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
   }, [model?.id]);
   useEffect(() => {
     tools.current.scrollTop = 0;
-  }, [tab, reviewing]);
+  }, [tab, reviewing, samples]);
   function captureReview() {
     const focus = sculpt
       ? "Check silhouette, presentation and visual identity."
@@ -367,6 +387,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
     };
   }, [signature]);
   function chooseDomain(next) {
+    setSamples(null);
     setDomain(next);
     setIndex(0);
     setSculpt(null);
@@ -427,6 +448,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
       }
     }
     setSculpt(null);
+    setSamples(null);
     setReceipt(null);
     setConcepts(next);
     setTab("Dimensions");
@@ -448,6 +470,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
     if (issues.length) report(issues.join(" "));
   }
   function change(values, kind) {
+    setSamples(null);
     if (kind) {
       const d = options.designs[kind];
       values = {
@@ -475,18 +498,41 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
     setSculpt(null);
   }
   function select(i) {
+    setSamples(null);
     if (selection === "custom" && !concepts[i].mark) setSelection("initials");
     setIndex(i);
     setSculpt(null);
     setReceipt(null);
   }
   function showSculpt(result) {
+    setSamples(null);
     setReceipt(null);
     setSculpt(result);
   }
   async function accept(result) {
-    setAnswer(result);
     await build(result.concepts);
+    setAnswer(result);
+  }
+  function previewFit() {
+    return run("Building fit test", async () => {
+      const model = await api.studioFit({
+        id: p.id,
+        kind: concept.kind,
+        values: concept.values,
+        color: concept.color,
+      });
+      setSamples(model);
+    });
+  }
+  function applyGap(gap) {
+    return run("Rebuilding full model", async () => {
+      const updated = concepts.map((item, i) =>
+        i === index
+          ? { ...item, values: { ...item.values, gap }, model: null }
+          : item,
+      );
+      await build(updated, false);
+    });
   }
   const exportDesign = () =>
     run("Verifying export", async () => {
@@ -498,6 +544,30 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
       <fieldset disabled={locked} className="studio-sidebar">
         <Evidence
           project={{ ...p, candidates }}
+          chooseApp={(id) =>
+            chooseApp(id, {
+              domain,
+              selection,
+              extra,
+              threshold,
+              inverted,
+              brief,
+              edited,
+              index,
+              phone,
+              answer,
+              uncertain,
+              task: task && {
+                ...task,
+                ready: false,
+                notice: "Check this task to refresh its status and preview.",
+              },
+              // Rebuild geometry for the new session before allowing export.
+              concepts: concepts.map(
+                ({ model, signature, ...fields }) => fields,
+              ),
+            })
+          }
           domain={domain}
           setDomain={chooseDomain}
           trace={traced}
@@ -517,7 +587,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             <button
               key={i}
               disabled={locked}
-              aria-pressed={index === i && !sculpt}
+              aria-pressed={index === i && !sculpt && !samples}
               onClick={() => select(i)}
             >
               <small>{options.designs[c.kind].goal}</small>
@@ -525,6 +595,11 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             </button>
           ))}
         </div>
+        {answer?.researchWarning && (
+          <p role="status" className="studio-warning studio-research-alert">
+            {answer.researchWarning}
+          </p>
+        )}
         {model ? (
           <Stage
             model={model}
@@ -562,30 +637,44 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             <>
               <div className="studio-stats">
                 <div>
-                  <h2>{sculpt ? "Meshy sculpture" : concept.title}</h2>
-                  {model.parts.map((part) => (
-                    <p key={part.name}>
-                      {part.name} · {part.dimensions.join(" × ")} mm ·{" "}
-                      {part.triangles.toLocaleString()} triangles
-                    </p>
-                  ))}
+                  <h2>
+                    {samples
+                      ? "Fit test · " + concept.title
+                      : sculpt
+                        ? "Meshy sculpture"
+                        : concept.title}
+                  </h2>
+                  {samples ? (
+                    <p>4 STL parts · {model.gaps.join(" / ")} mm</p>
+                  ) : (
+                    model.parts.map((part) => (
+                      <p key={part.name}>
+                        {part.name} · {part.dimensions.join(" × ")} mm ·{" "}
+                        {part.triangles.toLocaleString()} triangles
+                      </p>
+                    ))
+                  )}
                   <small>
-                    {sculpt
-                      ? "GLB only · Unverified scale"
-                      : showPhone
-                        ? "Phone guide · Switch to Stand only to export"
-                        : "Closed edges checked · Confirm fit in a slicer"}
+                    {samples
+                      ? "Gauge and three labeled samples"
+                      : sculpt
+                        ? "GLB only · Unverified scale"
+                        : showPhone
+                          ? "Phone guide · Switch to Stand only to export"
+                          : "Closed edges checked · Confirm fit in a slicer"}
                   </small>
                 </div>
                 <div className="studio-export">
-                  <button
-                    disabled={locked || model.id !== ready}
-                    className="button"
-                    onClick={() => run("Capturing view", captureReview)}
-                  >
-                    <ScanEye size={16} />
-                    Review render
-                  </button>
+                  {!samples && (
+                    <button
+                      disabled={locked || model.id !== ready}
+                      className="button"
+                      onClick={() => run("Capturing view", captureReview)}
+                    >
+                      <ScanEye size={16} />
+                      Review render
+                    </button>
+                  )}
                   <button
                     disabled={locked || showPhone || model.id !== ready}
                     className="button primary"
@@ -628,7 +717,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
               Exports include a color GLB, a PNG and one STL per local part.
             </p>
           )}
-          {concept.critique && !sculpt && (
+          {concept.critique && !sculpt && !samples && (
             <details open>
               <summary>Design review</summary>
               <p>{concept.reason}</p>
@@ -645,6 +734,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
               aria-pressed={tab === name}
               onClick={() => {
                 setTab(name);
+                if (name !== "Dimensions") setSamples(null);
                 if (name === "Dimensions") setSculpt(null);
               }}
             >
@@ -675,7 +765,17 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             }
           />
         </div>
-        {tab === "Dimensions" && (
+        {tab === "Dimensions" && samples && (
+          <FitTest
+            key={samples.id}
+            model={samples}
+            kind={concept.kind}
+            onReturn={() => setSamples(null)}
+            onApply={applyGap}
+            disabled={!canBuild}
+          />
+        )}
+        {tab === "Dimensions" && !samples && (
           <Measurements
             spec={options}
             concept={concept}
@@ -685,6 +785,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             blocked={!canBuild}
             guide={guide}
             setGuide={setPhone}
+            previewFit={previewFit}
           />
         )}
         {tab === "Sculpt" && (
@@ -703,6 +804,8 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
             task={task}
             setTask={setTask}
             load={showSculpt}
+            uncertain={uncertain}
+            setUncertain={setUncertain}
           />
         )}
       </fieldset>
@@ -711,6 +814,7 @@ function Workbench({ project: p, options, configure, run, locked, report }) {
 }
 
 export function Studio({ onClose }) {
+  const drafts = useRef(new Map());
   const ref = useRef(),
     [project, setProject] = useState(null),
     [options, setOptions] = useState(null);
@@ -764,6 +868,7 @@ export function Studio({ onClose }) {
               className="button"
               disabled={!!busy}
               onClick={() => {
+                drafts.current.clear();
                 setProject(null);
                 setError("");
               }}
@@ -811,7 +916,16 @@ export function Studio({ onClose }) {
       {options &&
         (project ? (
           <Workbench
+            key={project.id}
             project={project}
+            draft={drafts.current.get(project.appId)}
+            chooseApp={(appId, snapshot) =>
+              run("Switching application", async () => {
+                const next = await api.studioChooseApp(project.id, appId);
+                drafts.current.set(project.appId, snapshot);
+                setProject(next);
+              })
+            }
             options={options}
             configure={setOptions}
             run={run}

@@ -184,6 +184,7 @@ export function Evidence({
   setThreshold,
   custom,
   pickArt,
+  chooseApp,
 }) {
   const { origin, counts, signals, candidates } = project;
   return (
@@ -196,6 +197,31 @@ export function Evidence({
         <p className="studio-small" title={origin.revision || origin.folder}>
           {origin.name} {origin.revision && " · " + origin.revision.slice(0, 8)}
         </p>
+        {project.apps.length > 1 && (
+          <div className="studio-apps">
+            <label>
+              Application · {project.apps.length} found
+              <select
+                aria-label="Application"
+                value={project.appId}
+                onChange={(e) => chooseApp(e.target.value)}
+              >
+                {project.apps.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {app.title} · {app.root}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="studio-small">
+              {[...project.platforms, project.root].join(" · ")}
+            </p>
+            <p className="studio-small">
+              App edits stay in memory until you close or change projects.
+              Rebuild previews after switching.
+            </p>
+          </div>
+        )}
         <label>
           Project type
           <select
@@ -215,9 +241,20 @@ export function Evidence({
             {counts.seen.toLocaleString()} files · View evidence
           </summary>
           <p>
-            {counts.documents} documents, {counts.code} source and config files,{" "}
-            {counts.visuals} images, {counts.other} other files.
+            Entire project · {counts.documents} documents, {counts.code} source
+            and config files, {counts.visuals} images, {counts.other} other
+            files.
           </p>
+          {project.apps.length > 1 && (
+            <p>
+              This app · {project.appCounts.documents} documents,{" "}
+              {project.appCounts.code} source and config files,{" "}
+              {project.appCounts.visuals} images.
+            </p>
+          )}
+          {project.evidence.map((path) => (
+            <p key={path}>{path}</p>
+          ))}
           {project.workflows.length > 0 && (
             <p>Possible features include {project.workflows.join(", ")}.</p>
           )}
