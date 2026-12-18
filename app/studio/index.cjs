@@ -11,7 +11,19 @@ const {
   readFitTest,
   printSetup,
 } = require("./models.cjs");
-const { models, generateConcepts, reviewRender } = require("./providers.cjs");
+const {
+  models,
+  generateConcepts,
+  reviewRender,
+  reviewConcept,
+} = require("./providers.cjs");
+const { creativeDirections } = require("./directions.cjs");
+const {
+  listRevisions,
+  readRevision,
+  saveRevision,
+} = require("./revisions.cjs");
+const { isDeepStrictEqual } = require("node:util");
 const { meshyTask, downloadGlb } = require("./meshy.cjs");
 
 const formats = {
@@ -108,9 +120,8 @@ function registerStudio({
     return next;
   }
   const show = (model, kind, description, keep) => {
-    // Retain the four displayed concepts plus previews being built for a
-    // replacement collection. Cancelling must leave the previous set usable.
-    const visible = new Set(Array.isArray(keep) ? keep.slice(0, 8) : []);
+    // Keep the original six, an editable set and its replacement plus fit/sculpt previews.
+    const visible = new Set(Array.isArray(keep) ? keep.slice(0, 22) : []);
     for (const [id, old] of plans) {
       if (
         !visible.has(id) &&
@@ -131,7 +142,7 @@ function registerStudio({
       },
     };
     plans.set(plan.id, plan);
-    if (plans.size > 10)
+    if (plans.size > 24)
       plans.delete([...plans.keys()].find((id) => !visible.has(id)));
     return {
       id: plan.id,
@@ -251,17 +262,115 @@ function registerStudio({
     await shell.openExternal(address.href);
   });
   handle("studioReview", designRequest(reviewRender));
+  function requireDomain(domain) {
+    if (
+      typeof domain !== "string" ||
+      !Object.hasOwn(project.domainNames, domain)
+    )
+      throw new Error("Choose a project category.");
+  }
+  handle(
+    "studioDirections",
+    run((_signal, { id, domain, seed, mask }) => {
+      requireProject(id);
+      requireDomain(domain);
+      if (
+        !Number.isSafeInteger(seed) ||
+        seed < 0 ||
+        seed > 1000000 ||
+        !(mask instanceof Uint8Array) ||
+        mask.length !== 192 * 192
+      )
+        throw new Error("Review the artwork and variation number.");
+      return creativeDirections({ ...project, domain }, { seed, mask });
+    }),
+  );
+  handle(
+    "studioRevisionList",
+    run((signal, projectId, offset = 0) => {
+      requireProject(projectId);
+      return listRevisions(userData, project, signal, offset);
+    }),
+  );
+  handle(
+    "studioRevisionRead",
+    run(async (signal, projectId, id) => {
+      requireProject(projectId);
+      const item = await readRevision(userData, project, id, signal);
+      requireDomain(item.domain);
+      return { ...item, concept: reviewConcept(item.concept) };
+    }),
+  );
+  handle(
+    "studioRevisionSave",
+    run(async (signal, projectId, planId, payload) => {
+      requireProject(projectId);
+      requireDomain(payload.domain);
+      const plan = plans.get(planId);
+      const concept = reviewConcept(payload.concept);
+      if (
+        !plan ||
+        plan.kind !== concept.kind ||
+        plan.description.color.toLowerCase() !== concept.color.toLowerCase() ||
+        plan.description.motif !== concept.motif ||
+        !isDeepStrictEqual(plan.model.values, concept.values) ||
+        !isDeepStrictEqual(plan.model.outline, concept.outline ?? undefined)
+      )
+        throw new Error(
+          "Update the current 3D preview before saving a revision.",
+        );
+      const saved = await saveRevision(
+        userData,
+        project,
+        { ...payload, concept },
+        signal,
+      );
+      plan.description.designRevision = saved.id;
+      return saved;
+    }),
+  );
   handle(
     "studioBuild",
     run(async (signal, input) => {
       requireProject(input.id);
+      let designRevision;
+      if (input.revisionId && !input.compare) {
+        const record = await readRevision(
+          userData,
+          project,
+          input.revisionId,
+          signal,
+        );
+        const expected = reviewConcept(record.concept);
+        if (
+          input.kind !== expected.kind ||
+          input.color !== expected.color ||
+          input.motif !== expected.motif ||
+          !isDeepStrictEqual(input.values, expected.values) ||
+          !isDeepStrictEqual(input.outline, expected.outline)
+        )
+          throw new Error(
+            "The saved design has changed. Reopen it from History.",
+          );
+        designRevision = record.id;
+      }
       const result = await buildModel({ ...input, fit: false }, signal);
+      // Comparing history must never replace an exportable working preview.
+      if (input.compare === true)
+        return {
+          id: randomUUID(),
+          kind: input.kind,
+          glb: result.glb,
+          values: result.values,
+        };
       return show(
         result,
         input.kind,
         {
           color: input.color,
           motif: input.motif,
+          designRevision,
+          outline: result.outline,
           artwork: String(input.label || "").slice(0, 250),
           design: String(input.title || "").slice(0, 80),
         },

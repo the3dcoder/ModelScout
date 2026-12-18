@@ -34,12 +34,14 @@ export function OutlineEditor({
   color,
   artwork,
   apply,
+  companion,
   locked,
   close,
 }) {
   const [initial] = useState(() => normalizeOutline(outline));
   const [points, setPoints] = useState(initial);
   const [index, select] = useState(0);
+  const [both, setBoth] = useState(false);
   const drag = useRef(null);
   const id = useId();
   const count = points.length;
@@ -341,6 +343,17 @@ export function OutlineEditor({
           <RotateCcw size={15} />
           Reset outline
         </button>
+        {companion && (
+          <label className="studio-check" title={"Also rebuild " + companion}>
+            <input
+              type="checkbox"
+              checked={both}
+              disabled={locked}
+              onChange={(e) => setBoth(e.target.checked)}
+            />
+            Apply to both
+          </label>
+        )}
         <button
           type="button"
           className="button"
@@ -353,7 +366,7 @@ export function OutlineEditor({
           type="button"
           className="button primary"
           disabled={locked || !valid || !edited}
-          onClick={() => apply(valid)}
+          onClick={() => apply(valid, both)}
         >
           <Check size={16} />
           Apply outline

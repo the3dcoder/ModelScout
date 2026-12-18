@@ -41,7 +41,9 @@ const directions = {
 function defaultDirection(kind) {
   if (kind === "stand") return [3.9, 2.9, 4.3];
   if (kind === "stand-fit" || kind === "capsule-fit") return [0, 5.5, 1.8];
-  if (["plate", "tag", "token", "tray", "dock", "spool"].includes(kind))
+  if (
+    ["plate", "tag", "token", "tray", "dock", "spool", "crest"].includes(kind)
+  )
     return [0.8, 4.6, 2.7];
   return [2.15, 3.3, 4.5];
 }
@@ -129,8 +131,87 @@ function addPhone(group, guide, slot) {
   device.add(glass);
   cradle.add(device);
 }
+async function prepareScene(model, guide) {
+  const manager = new T.LoadingManager();
+  manager.setURLModifier((url) => {
+    if (url.startsWith("blob:") || url.startsWith("data:")) return url;
+    throw new Error("External textures are blocked.");
+  });
+  const { scene: group } = await new GLTFLoader(manager).parseAsync(
+    model.glb.buffer.slice(
+      model.glb.byteOffset,
+      model.glb.byteOffset + model.glb.byteLength,
+    ),
+    "",
+  );
+  const scene = new T.Scene();
+  const wrap = new T.Group();
+  wrap.add(group);
+  scene.add(wrap);
+  const local = model.kind !== "sculpture";
+  const box = new T.Box3().setFromObject(group, local);
+  const bounds = box.getSize(new T.Vector3());
+  const dimensions = local
+    ? [bounds.x, bounds.z, bounds.y]
+        .map((n) => +(n * 1000).toFixed(2))
+        .join(" × ") + " mm"
+    : "Unverified scale";
+  if (guide) {
+    addPhone(group, guide, model.values.slot);
+    box.setFromObject(group, true);
+  }
+  const center = box.getCenter(new T.Vector3());
+  const size = box.getSize(new T.Vector3());
+  const extent = Math.max(...size.toArray());
+  if (!Number.isFinite(extent) || extent <= 0) {
+    clear(scene);
+    throw new Error("Model bounds are empty.");
+  }
+  group.position.sub(center);
+  wrap.scale.setScalar(2 / extent);
+  const halfSize = size.divideScalar(extent);
+  scene.add(new T.HemisphereLight(0xfff7e9, 0xb5c8e5, 1.75));
+  for (const [x, y, z, light, power] of [
+    [-4, 6, 2, 0xfffcf1, 2.8],
+    [1, 1, -3, 0xb6e1ff, 2],
+    [4, 2, 3, 0xe1edff, 1],
+  ]) {
+    const d = new T.DirectionalLight(light, power);
+    d.position.set(x, y, z);
+    scene.add(d);
+  }
+
+  return { scene, halfSize, dimensions };
+}
+
+// Render each generated part with the same lighting and orientation as Studio.
+// Reuse one context for the entire batch, then release it even on cancellation.
+export function thumbnailRenderer() {
+  let renderer;
+  return {
+    async capture(model) {
+      renderer ??= new T.WebGLRenderer({ antialias: true });
+      renderer.setSize(240, 240, false);
+      renderer.setClearColor(0xf3f6fa);
+      const { scene, halfSize } = await prepareScene(model);
+      try {
+        const camera = new T.PerspectiveCamera(30, 1, 0.01, 100);
+        frame(camera, halfSize, defaultDirection(model.kind));
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL("image/png");
+      } finally {
+        clear(scene);
+      }
+    },
+    close() {
+      renderer?.dispose();
+      renderer?.forceContextLoss();
+    },
+  };
+}
+
 export const Stage = forwardRef(function Stage(
-  { model, guide, ready, fail },
+  { model, guide, ready, fail, link },
   ref,
 ) {
   const host = useRef(),
@@ -176,62 +257,19 @@ export const Stage = forwardRef(function Stage(
       controls,
       renderer,
       observer,
+      peer,
       scene;
-    ready(null);
+    ready?.(null);
     setMessage("Opening preview…");
     (async () => {
-      const manager = new T.LoadingManager();
-      manager.setURLModifier((url) => {
-        if (url.startsWith("blob:") || url.startsWith("data:")) return url;
-        throw new Error("External textures are blocked.");
-      });
-      const { scene: group } = await new GLTFLoader(manager).parseAsync(
-        model.glb.buffer.slice(
-          model.glb.byteOffset,
-          model.glb.byteOffset + model.glb.byteLength,
-        ),
-        "",
-      );
+      const built = await prepareScene(model, guide);
       if (closed) {
-        clear(group);
+        clear(built.scene);
         return;
       }
-      scene = new T.Scene();
-      const wrap = new T.Group();
-      wrap.add(group);
-      scene.add(wrap);
-      const local = model.kind !== "sculpture";
-      const box = new T.Box3().setFromObject(group, local);
-      const bounds = box.getSize(new T.Vector3());
-      setDimensions(
-        local
-          ? [bounds.x, bounds.z, bounds.y]
-              .map((n) => +(n * 1000).toFixed(2))
-              .join(" × ") + " mm"
-          : "Unverified scale",
-      );
-      if (guide) {
-        addPhone(group, guide, model.values.slot);
-        box.setFromObject(group, true);
-      }
-      const center = box.getCenter(new T.Vector3());
-      const size = box.getSize(new T.Vector3());
-      const extent = Math.max(...size.toArray());
-      if (!Number.isFinite(extent) || extent <= 0)
-        throw new Error("Model bounds are empty.");
-      group.position.sub(center);
-      wrap.scale.setScalar(2 / extent);
-      const halfSize = size.divideScalar(extent);
-      scene.add(new T.HemisphereLight(0xfff7e9, 0xb5c8e5, 1.75));
-      for (const [x, y, z, light, power] of [
-        [-4, 6, 2, 0xfffcf1, 2.8],
-        [1, 1, -3, 0xb6e1ff, 2],
-        [4, 2, 3, 0xe1edff, 1],
-      ]) {
-        const d = new T.DirectionalLight(light, power);
-        d.position.set(x, y, z);
-        scene.add(d);
-      }
+      scene = built.scene;
+      const { halfSize } = built;
+      setDimensions(built.dimensions);
       const cam = new T.PerspectiveCamera(30, 1, 0.01, 100);
       renderer = new T.WebGLRenderer({
         alpha: true,
@@ -246,18 +284,45 @@ export const Stage = forwardRef(function Stage(
       controls.maxDistance = 60;
       controls.enablePan = false;
       const draw = () => renderer.render(scene, cam);
-      controls.addEventListener("change", draw);
-      controls.addEventListener("start", () => setActive(null));
+      let syncing = false;
+      const broadcast = (name) => {
+        if (!link || syncing) return;
+        const dir = cam.position.clone().normalize().toArray();
+        const fit = cam.clone();
+        frame(fit, halfSize, dir);
+        const zoom = cam.position.length() / fit.position.length();
+        link.current = { dir, zoom, name };
+        for (const other of link.peers) if (other !== peer) other(link.current);
+      };
+      peer = ({ dir, zoom, name }) => {
+        syncing = true;
+        frame(cam, halfSize, dir);
+        cam.position.multiplyScalar(zoom);
+        controls.update();
+        draw();
+        setActive(name === "Tilt" ? null : name);
+        syncing = false;
+      };
+      controls.addEventListener("change", () => {
+        draw();
+        if (!syncing) {
+          setActive(null);
+          broadcast(null);
+        }
+      });
       const view = (name) => {
         const tilt = T.MathUtils.degToRad(model.values?.angle ?? 0);
         const dir =
           name === "Tilt"
             ? [0, Math.sin(tilt), Math.cos(tilt)]
             : directions[name] || defaultDirection(model.kind);
+        syncing = true;
         frame(cam, halfSize, dir);
         controls.update();
         draw();
+        syncing = false;
         setActive(name);
+        broadcast(name);
       };
       function resize() {
         if (closed) return;
@@ -265,29 +330,35 @@ export const Stage = forwardRef(function Stage(
         if (!w || !h) return;
         cam.aspect = w / h;
         renderer.setSize(w, h);
+        if (link?.current) return peer(link.current);
+        syncing = true;
         frame(cam, halfSize, cam.position.toArray());
         controls.update();
         draw();
+        syncing = false;
       }
       cam.position.set(0, 0, 1);
       resize();
-      view("Reset");
+      link?.peers.add(peer);
+      if (link?.current) peer(link.current);
+      else view("Reset");
       observer = new ResizeObserver(resize);
       observer.observe(host.current);
       viewer.current = { renderer, scene, camera: cam, view, halfSize };
       setMessage("");
-      ready(model.id);
+      ready?.(model.id);
     })().catch((e) => {
       if (!closed) {
         dispose();
         setMessage("Could not open this preview. " + e.message);
-        fail();
+        fail?.();
       }
     });
     function dispose() {
       if (closed) return;
       closed = true;
       viewer.current = null;
+      link?.peers.delete(peer);
       observer?.disconnect();
       controls?.dispose();
       clear(scene);
@@ -296,7 +367,7 @@ export const Stage = forwardRef(function Stage(
       renderer?.domElement.remove();
     }
     return dispose;
-  }, [model.id, guide]);
+  }, [model.id, guide, link]);
   function moveFocus(e) {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();

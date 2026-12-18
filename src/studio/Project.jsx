@@ -229,8 +229,8 @@ export function Evidence({
               {[...project.platforms, project.root].join(" · ")}
             </p>
             <p className="studio-small">
-              App edits stay in memory until you close or change projects.
-              Rebuild previews after switching.
+              Builds save to local History. Rebuild previews after switching.
+              Unbuilt edits stay in memory until you close or change projects.
             </p>
           </div>
         )}

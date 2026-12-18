@@ -1,5 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { crc32, deflateSync } = require("node:zlib");
 
 async function makeProject(root, fitness = false) {
   const project = path.join(root, fitness ? "Pulse" : "Trail");
@@ -79,4 +80,27 @@ async function makeWorkspace(root) {
   }
   return folder;
 }
-module.exports = { makeProject, makeWorkspace, collection };
+function image(side) {
+  function chunk(type, data) {
+    const b = Buffer.alloc(12 + data.length);
+    b.writeUInt32BE(data.length);
+    b.write(type, 4);
+    data.copy(b, 8);
+    b.writeUInt32BE(crc32(b.subarray(4, -4)), b.length - 4);
+    return b;
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(side);
+  header.writeUInt32BE(side, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const file = Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.alloc(side * (4 * side + 1)))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+  return "data:image/png;base64," + file.toString("base64");
+}
+
+module.exports = { makeProject, makeWorkspace, collection, image };

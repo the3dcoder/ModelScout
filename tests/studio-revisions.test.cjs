@@ -3,9 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { crc32, deflateSync } = require("node:zlib");
 const { fixture } = require("./helpers.cjs");
-const { collection } = require("./studio-fixtures.cjs");
+const { collection, image } = require("./studio-fixtures.cjs");
 const {
   saveRevision,
   readRevision,
@@ -13,29 +12,6 @@ const {
 } = require("../app/studio/revisions.cjs");
 
 const signal = new AbortController().signal;
-function image(side) {
-  function chunk(type, data) {
-    const b = Buffer.alloc(12 + data.length);
-    b.writeUInt32BE(data.length);
-    b.write(type, 4);
-    data.copy(b, 8);
-    b.writeUInt32BE(crc32(b.subarray(4, -4)), b.length - 4);
-    return b;
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(side);
-  header.writeUInt32BE(side, 4);
-  header[8] = 8;
-  header[9] = 6;
-  const file = Buffer.concat([
-    Buffer.from("89504e470d0a1a0a", "hex"),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.alloc(side * (4 * side + 1)))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-  return "data:image/png;base64," + file.toString("base64");
-}
-
 const design = {
   label: "Trail blue",
   note: "Ready for the first color test.",

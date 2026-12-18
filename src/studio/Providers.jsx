@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   KeyRound,
   Sparkles,
@@ -103,6 +103,8 @@ export function Designer({
   brief,
   edit,
   accept,
+  current,
+  currentId,
   answer,
   service,
   setService,
@@ -113,6 +115,11 @@ export function Designer({
   updateReview,
 }) {
   const { provider, model, search, attach } = service;
+  const [refineId, setRefineId] = useState(null);
+  useEffect(() => {
+    setRefineId(null);
+  }, [currentId, provider]);
+  const refine = !!current && refineId === currentId;
   const codex = provider === "codex";
   return (
     <section className="studio-section">
@@ -252,6 +259,26 @@ export function Designer({
             />
             Include selected artwork
           </label>
+          {current && (
+            <label className="studio-check">
+              <input
+                type="checkbox"
+                checked={refine}
+                onChange={(e) =>
+                  setRefineId(e.target.checked ? currentId : null)
+                }
+              />
+              Refine current model
+            </label>
+          )}
+          {refine && (
+            <p className="studio-small">
+              Includes the current family, measurements, color, edge detail and
+              shape in the design request. The outline may reveal your mark even
+              with the image unchecked. A successful build saves a new revision
+              and keeps the other models.
+            </p>
+          )}
           {attach && trace?.source && (
             <div className="studio-payload">
               <img src={trace.source} alt="Artwork to send" />
@@ -283,15 +310,17 @@ export function Designer({
                     model,
                     search,
                     image: attach ? trace.source : null,
+                    revision: refine ? current : undefined,
                     brief,
                   });
-                  await accept(result);
+                  await accept(result, refine);
+                  setRefineId(null);
                 },
               )
             }
           >
             <Sparkles size={16} />
-            Send & generate models
+            {refine ? "Send & refine model" : "Send & generate models"}
           </button>
           {answer && <Research answer={answer} project={project} run={run} />}
         </>

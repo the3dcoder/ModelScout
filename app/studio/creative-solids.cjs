@@ -1,19 +1,4 @@
-const { normalizeOutline } = require("./designs.cjs");
-
-const shield = [
-  [15, 5],
-  [37, 9],
-  [50, 2],
-  [63, 9],
-  [85, 5],
-  [100, 24],
-  [94, 60],
-  [77, 83],
-  [50, 99],
-  [23, 83],
-  [6, 60],
-  [0, 24],
-];
+const { normalizeOutline, shield } = require("./outline.mjs");
 
 function profile(C, points, width, tray) {
   const xs = points.map(([x]) => x),
