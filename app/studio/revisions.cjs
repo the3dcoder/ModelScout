@@ -117,6 +117,7 @@ function validate(input) {
     "domain",
     "art",
     "phone",
+    "collection",
   ]);
   const {
     label,
@@ -191,6 +192,25 @@ function validate(input) {
   );
   if (art.mode === "image" || art.png != null) png(art.png, true);
   png(preview, false);
+  if (input.collection !== undefined) {
+    fields(input.collection, ["previous", "directions"]);
+    const { previous, directions } = input.collection;
+    check(
+      parent === null &&
+        c.kind === "caddy" &&
+        art.png &&
+        Array.isArray(previous) &&
+        previous.length === 5 &&
+        new Set(previous).size === 5 &&
+        Array.from(previous).every(
+          (id) => typeof id === "string" && validId.test(id),
+        ) &&
+        Array.isArray(directions) &&
+        directions.length === 3,
+      "collection",
+    );
+    for (const name of directions) text(name, 100, "direction name", true);
+  }
   if (phone != null) {
     fields(phone, ["mode", "Width", "Height", "Thickness"]);
     check(
@@ -296,12 +316,14 @@ function metadata({
   preview,
   domain,
   concept,
+  collection,
 }) {
   return {
     id,
     parent,
     createdAt,
     ...(sourceRevision ? { sourceRevision } : {}),
+    ...(collection ? { collection } : {}),
     label,
     note,
     preview,
@@ -396,6 +418,37 @@ async function readRevision(userData, project, id, signal) {
   );
 }
 
+// Publish the link only on the last save. The first five records stay
+// independently usable if the batch stops or a later record is damaged.
+async function verifyCollection(store, entries, final) {
+  const kinds = ["crest", "caddy", "crest", "functional", "crest"];
+  let previousTime = 0;
+  for (const [slot, id] of final.collection.previous.entries()) {
+    store.signal.throwIfAborted();
+    const entry = entries.find((e) => e.id === id);
+    const item = await load(store, entry);
+    const kind = item.concept.kind;
+    check(
+      item.parent === null &&
+        !item.collection &&
+        (kinds[slot] === "functional"
+          ? designs[kind].goal === "Functional"
+          : kind === kinds[slot]) &&
+        entry.time > previousTime &&
+        item.createdAt < final.createdAt &&
+        item.sourceRevision === final.sourceRevision &&
+        item.domain === final.domain &&
+        item.brief === final.brief &&
+        item.art.mode === final.art.mode &&
+        item.art.png === final.art.png &&
+        item.art.inverted === final.art.inverted &&
+        item.art.threshold === final.art.threshold,
+      "collection members",
+    );
+    previousTime = entry.time;
+  }
+}
+
 async function append(userData, project, payload, signal) {
   signal.throwIfAborted();
   const store = await storage(userData, project, signal);
@@ -423,6 +476,7 @@ async function append(userData, project, payload, signal) {
     ...payload,
     label: payload.label.trim(),
   };
+  if (record.collection) await verifyCollection(store, entries, record);
   const data = Buffer.from(JSON.stringify(record));
   check(data.length <= maxBytes, "size (up to 768 KiB)");
   const digest = sha256(data);
