@@ -1,5 +1,6 @@
 const { parameters, designs, fitOptions } = require("./designs.cjs");
 const { contours } = require("d3-contour");
+const { creativeSolid } = require("./creative-solids.cjs");
 
 const baseHeight = 16;
 const tabDepth = 13;
@@ -88,7 +89,8 @@ function tooling(kernel) {
   };
 }
 
-function createParts(kernel, kind, input, art, motif = "classic") {
+function createParts(kernel, kind, input, art, motif = "classic", outline) {
+  const tools = tooling(kernel);
   const {
     M,
     C,
@@ -105,7 +107,7 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     tab,
     socket,
     numerals,
-  } = tooling(kernel);
+  } = tools;
   const p = parameters(kind, input);
   if (!(art instanceof Uint8Array) || art.length !== 192 * 192)
     throw new Error("Select artwork or initials first.");
@@ -149,7 +151,9 @@ function createParts(kernel, kind, input, art, motif = "classic") {
     t = p.thickness,
     w = p.wall;
   const count = motif === "radial" ? 32 : motif === "minimal" ? 8 : 16;
-  if (kind === "token") {
+  if (kind === "crest" || kind === "caddy") {
+    put(kind, creativeSolid(tools, kind, p, outline, emblem, count));
+  } else if (kind === "token") {
     const ticks = [];
     for (let i = 0; i < count; i++) {
       const major = i % (count / 4) === 0;
