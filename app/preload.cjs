@@ -11,6 +11,7 @@ const names = [
   "studioPlan",
   "studioGameArtwork",
   "studioArtworkProject",
+  "studioCatalog",
   "studioRevisionSave",
   "studioRevisionList",
   "studioRevisionRead",

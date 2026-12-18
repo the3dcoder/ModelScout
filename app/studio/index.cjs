@@ -9,7 +9,8 @@ const {
   gameImage,
 } = require("./project.cjs");
 const { listProjects, githubArtwork } = require("./github.cjs");
-const { designs, pairs } = require("./designs.cjs");
+const { designs, pairs, fits } = require("./designs.cjs");
+const { catalog, catalogModel } = require("./catalog.mjs");
 const {
   buildModel,
   saveSet,
@@ -71,6 +72,7 @@ function registerStudio({
     Object.hasOwn(keys, p) ? keys[p] : p === "openai" ? openAIKey() : "";
   const settings = () => ({
     designs,
+    fits,
     pairs,
     models,
     configured: Object.fromEntries(
@@ -159,6 +161,8 @@ function registerStudio({
       id: plan.id,
       kind,
       glb: model.glb,
+      assembledGlb: model.assembledGlb,
+      colorReference: !!model.printPackage,
       values: model.values,
       gaps: model.gaps,
       parts: model.parts.map(({ name, dimensions, triangles, volume }) => ({
@@ -170,6 +174,51 @@ function registerStudio({
     };
   };
   handle("studioSettings", settings);
+  handle(
+    "studioCatalog",
+    run((_signal, kind, size) => {
+      if (project) throw new Error("Return to the project picker first.");
+      const starter = catalogModel(designs, kind, size);
+      const counts = {
+        seen: 0,
+        code: 0,
+        documents: 0,
+        visuals: 0,
+        other: 0,
+        readBytes: 0,
+      };
+      const title = "Print catalog";
+      const selected = {
+        title,
+        starter,
+        id: randomUUID(),
+        root: ".",
+        domain: catalog[kind].domain,
+        platforms: [],
+        evidence: [],
+        signals: [],
+        colors: [starter.color],
+        counts,
+        candidates: [],
+        workflows: [catalog[kind].caption],
+        suggestedCompanion:
+          designs[kind].goal === "Functional" ? kind : undefined,
+      };
+      const artKey = createHash("sha256")
+        .update("Model Scout local print catalog v1")
+        .digest("hex");
+      return chooseApp(
+        {
+          origin: { name: title, artKey },
+          counts,
+          skipped: {},
+          domainNames,
+          apps: [selected],
+        },
+        selected,
+      );
+    }),
+  );
   handle("studioKey", (provider, value) => {
     if (
       !["openai", "claude", "meshy"].includes(provider) ||
@@ -497,6 +546,7 @@ function registerStudio({
           id: randomUUID(),
           kind: input.kind,
           glb: result.glb,
+          assembledGlb: result.assembledGlb,
           values: result.values,
         };
       return show(
@@ -504,6 +554,7 @@ function registerStudio({
         input.kind,
         {
           color: input.color,
+          figureColors: input.tones,
           motif: input.motif,
           designRevision,
           outline: result.outline,
@@ -546,7 +597,7 @@ function registerStudio({
           calibration: {
             family: kind,
             clearancesMm: result.gaps,
-            measurement: kind === "capsule" ? "radial" : "per side",
+            measurement: fits[kind],
             setup,
           },
         },

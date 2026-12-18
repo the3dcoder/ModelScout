@@ -4,6 +4,46 @@ Use **Project studio** in the top bar to explore a software project without
 changing your model or game library. The two starting designs cover a branded
 piece and something to use. You can work locally from a folder with no account.
 
+## Print catalog
+
+Choose **Print catalog** from the picker to start without an account. You can
+also open it within a project to use your artwork. Start with a small,
+standard or large preset and adjust individual dimensions. Use **Update 3D
+preview** after editing. **Show assembled** is a visualization. **Print layout**
+shows separate parts in their print orientations.
+
+| Design | What to check |
+| --- | --- |
+| Glitchfin in flight | Upright on the cloud base. Review supports beneath the fins, tail, glasses and headband. |
+| Sunsteel Arcanist | Upright on the rune base. Review the brim, hair, sleeves and axe in the slicer. |
+| Workout counter | Lift and turn each dial. Check the fit of both pivots before use. |
+| Hand wrap winder | Measure dry cloth width and expected roll diameter. Check free rotation. |
+| Trail screw canister | Use the clear bore and depth measurements. Leave room for a protected log. |
+| Fieldstone | Turn the stone over to reach the recessed coin-slot plug. |
+| Stump | The growth rings form the threaded lid. Keep the branch clear of obstacles. |
+
+Print the two threaded pieces open side up. **Preview fit test** creates a
+common thread and three labeled mates. Save the printer and material notes,
+export the test and try the pieces. Later, choose **Open fit test**, select
+its design.json and apply the best clearance to both parts. A print fit
+depends on the machine and material. None of the caches has a waterproof seal.
+
+An unzoomed, clear game crop matching one of the two modeled subjects
+enables **Build 3D figure**. Studio uses a designed solid with sampled
+colors. It cannot infer the hidden sides of an arbitrary image. Other art
+can still drive the standee and the separately reviewed sculpt workflow.
+The 3MF records display colors. Assign printer materials in the slicer.
+
+## Continuity
+
+This Windows version keeps the working design workspace. Future development
+continues in LLM Brain Base. If you use its 3D models feature, reopen the
+same source and app target there and use **History → Import Model Scout
+history**. Select the original `studio/revisions` folder. The copy is scoped
+to that app and preserves revision IDs, parent links and original sets.
+Keep the original profile and exported files. The organizer, cost profiles
+and reviewed transfers stay in Model Scout.
+
 ## Choose the source
 
 - **Open folder** reads the selected directory, including supported uncommitted files.

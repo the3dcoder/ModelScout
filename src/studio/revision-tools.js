@@ -1,4 +1,5 @@
 import { traceMark } from "./artwork";
+import { figureColors } from "../../app/studio/figure-colors.mjs";
 
 export function designFields({
   kind,
@@ -52,6 +53,7 @@ export async function rebuild(project, record, keep, signal, compare = false) {
     motif,
     outline,
     art: art.mask,
+    tones: figureColors(kind, art),
     detail: kind === "figurine" ? art.detail : null,
     label: candidate.path,
     keep,

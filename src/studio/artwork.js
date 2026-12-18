@@ -1,4 +1,5 @@
 import { pixelDetail } from "../../app/studio/pixel-detail.mjs";
+import { figureFromCrop } from "../../app/studio/figure-colors.mjs";
 const size = 192;
 function canvas() {
   const c = document.createElement("canvas");
@@ -74,10 +75,18 @@ export async function traceMark({
         if (x < 10 || y < 10 || x >= 182 || y >= 182) samples.push(rgb(i));
       }
     }
-  const useAlpha = !candidate || candidate.alphaOnly || alpha > opaque * 0.5;
+  // Some logos have the editor's checkerboard baked into the image. The
+  // transparent letterbox around a wide logo is not its silhouette.
+  const checker =
+    candidate &&
+    !candidate.gameArt &&
+    !candidate.alphaOnly &&
+    checkerBackground(pixels);
+  const useAlpha =
+    !candidate || candidate.alphaOnly || (!checker && alpha > opaque * 0.5);
   const median = (arr) =>
     arr.sort((a, b) => a - b)[Math.floor(arr.length / 2)] || 0;
-  const bg = [0, 1, 2].map((k) => median(samples.map((p) => p[k])));
+  const bg = checker || [0, 1, 2].map((k) => median(samples.map((p) => p[k])));
   let filled = 0;
   let left = size,
     right = 0,
@@ -108,6 +117,7 @@ export async function traceMark({
       ? Math.floor((145000 * (bottom - top + 1)) / (right - left + 1)) / 1000
       : 0,
     detail: candidate?.gameArt && !inverted ? pixelDetail(pixels, mask) : null,
+    figure: candidate?.gameArt && !inverted ? figureFromCrop(pixels) : null,
     source: original.toDataURL("image/png"),
     outline: tile.toDataURL("image/png"),
     error:
@@ -115,4 +125,54 @@ export async function traceMark({
         ? "Little detail found. Adjust the threshold or choose initials."
         : "",
   };
+}
+
+export function checkerBackground(pixels) {
+  let left = size,
+    top = size,
+    right = -1,
+    bottom = -1,
+    count = 0;
+  for (let i = 0; i < size * size; i++) {
+    if (pixels[4 * i + 3] < 240) continue;
+    const x = i % size,
+      y = Math.floor(i / size);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+    count++;
+  }
+  if (
+    right - left < 40 ||
+    bottom - top < 20 ||
+    count < 0.97 * (right - left + 1) * (bottom - top + 1)
+  )
+    return null;
+  // Require repeated alternating light and grey runs on opposite edges.
+  const edges = [top + 1, bottom - 1].map((y) => {
+    let grey = 0,
+      white = 0,
+      runs = 0,
+      last;
+    for (let x = left; x <= right; x++) {
+      const i = 4 * (y * size + x),
+        r = pixels[i],
+        g = pixels[i + 1],
+        b = pixels[i + 2];
+      if (
+        Math.max(r, g, b) - Math.min(r, g, b) > 9 ||
+        r < 154 ||
+        (r > 201 && r < 236)
+      )
+        continue;
+      const light = r >= 236;
+      if (light) white++;
+      else grey++;
+      if (light !== last) runs++;
+      last = light;
+    }
+    return Math.min(white, grey) > 0.16 * (right - left + 1) && runs >= 7;
+  });
+  return edges.every(Boolean) ? [210, 210, 210] : null;
 }

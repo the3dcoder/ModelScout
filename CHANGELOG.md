@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+- Open **Print catalog** from the project picker or from a project. Build a design locally, choose a size and edit measurements. Multi-part sets include a separate assembled preview.
+- Build Glitchfin in flight and the Sunsteel Arcanist as one-piece figures. Matching game artwork can supply their colors. Export an STL, display-colored 3MF, GLB, preview and design record.
+- Count training rounds with twin dials or wind dry hand wraps. Test the threads on three different caches with labeled clearance pieces.
+- Improve logo ranking for large app repositories and recognize checkerboards baked into wide logos. Taper engravings under two lids for cleaner bridging.
+- Preserve the standalone design workspace as ongoing 3D development moves to LLM Brain Base. Opening Model Scout never migrates or removes saved work.
+
 ## 0.9.0
 
 - Plan three pairs in **Guided design**. Review evidence, draft changes and fit checks, edit each model, then build all six locally. Optional service planning supports a separate research step and independent design critique.

@@ -507,8 +507,8 @@ export function GuidedPlan({
                     onChange={(e) => edit({ subject: e.target.value })}
                   />
                   <small>
-                    The first pair uses the selected outline on a standee. Open
-                    Sculpt afterward for a rounded figure.
+                    The first pair starts with a standee. Choose a 3D figure in
+                    the plan or open the Print catalog for a single model.
                   </small>
                 </label>
               )}

@@ -21,6 +21,28 @@ has been explicitly authorized. Keep generated outputs and release candidates.
    WASM hashes against pinned upstream revisions and packages sources/notices
    with the executable. Keep the generated SHA-256 file with the ZIP.
 
+## Local acceptance, 0.10.0
+
+On Windows x64, 161 retained automated checks passed with Node 24.18.0.
+Both source and packaged desktop workflows passed, including the new
+seven-design catalog, print and assembly views, verified exports and
+reopening and applying a clearance test. Format and production dependency
+audit checks passed. Retention mode omits destructive fixture checks.
+
+The portable payload matched all 916 unpacked files. All 21 entries in the
+Windows distribution ZIP matched the local bundle. The portable wrapper
+was inspected by extraction. Desktop tests used the unpacked executable.
+
+Separate read-only source checks used two public profiles and two project
+snapshots in isolated profiles. Their private inputs and deliverables stay
+outside Git. PrusaSlicer 2.9.8 reported one manifold solid in each of 25 STL
+and two 3MF files. All 25 STL files sliced separately without warnings with
+a generic 0.4 mm nozzle, 0.16 mm layers, 0.2 mm first layer, 15% infill,
+three perimeters and organic supports only on the figures. A first pass
+flagged bridging under the fluted and stump lids. Tapered engravings passed
+the final run. This is digital verification. Printing, fits, durability and
+live generation services remain untested.
+
 ## Local acceptance, 0.9.0
 
 On Windows x64 with Node 24.18.0 and fixture retention enabled, `npm test`

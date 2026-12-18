@@ -1,4 +1,8 @@
 const { normalizeOutline } = require("./outline.mjs");
+const { gymDesigns } = require("./gym-designs.cjs");
+const { cacheDesigns } = require("./cache-designs.cjs");
+const { palDesigns } = require("./pal-figure.cjs");
+const { arcanistDesigns } = require("./arcanist.cjs");
 const field = (label, min, max, value, step = 1) => ({
   label,
   min,
@@ -10,6 +14,10 @@ const relief = field("Raised detail", 0.6, 2, 1.2, 0.1);
 const thickness = field("Base thickness", 3, 8, 4, 0.5);
 const wall = field("Wall thickness", 1.8, 4, 2.4, 0.1);
 const designs = {
+  ...palDesigns,
+  ...arcanistDesigns,
+  ...gymDesigns,
+  ...cacheDesigns,
   token: {
     title: "Trail medallion",
     goal: "Promotional",
@@ -188,10 +196,18 @@ function parameters(kind, input = {}) {
   return values;
 }
 
+const fits = {
+  stand: "per side",
+  fieldkit: "per side",
+  capsule: "radial",
+  ...Object.fromEntries(
+    Object.keys(cacheDesigns).map((key) => [key, "radial"]),
+  ),
+};
 function fitOptions(kind, input) {
-  if (!["stand", "capsule", "fieldkit"].includes(kind))
+  if (!Object.hasOwn(fits, kind))
     throw new Error(
-      "Fit samples are available for the field kit, stand and capsule.",
+      "Fit samples are available for the threaded caches, field kit, stand and capsule.",
     );
   const { min, max } = designs[kind].fields.gap;
   // Use integer micrometres so even a custom three-decimal gap stays exact.
@@ -206,4 +222,11 @@ function fitOptions(kind, input) {
   return [0, 1, 2].map((i) => (start + i * step) / 1000);
 }
 
-module.exports = { designs, pairs, parameters, fitOptions, normalizeOutline };
+module.exports = {
+  designs,
+  pairs,
+  parameters,
+  fits,
+  fitOptions,
+  normalizeOutline,
+};

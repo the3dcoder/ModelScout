@@ -79,7 +79,13 @@ function measurements(kind, text, applied) {
   return values;
 }
 
+const { catalog } = require("./catalog.mjs");
 const practical = {
+  rockcache: /\b(?:stone|rock|fieldstone|boulder)\b/i,
+  stumpcache: /\b(?:stump|tree trunk|bark)\b/i,
+  screwcache: /\b(?:screw[ -]?(?:top|cap)|threaded canister)\b/i,
+  counter: /\b(?:counter|tally|track sets|count reps)\b/i,
+  wraps: /\b(?:wraps?|roller|winder)\b/i,
   fieldkit:
     /\b(?:field kit|pencil length|log length|log diameter|pencil diameter)\b/i,
   stand:
@@ -222,7 +228,7 @@ function replaceCompanion(pair, kind) {
     color: old.color,
     mark: old.mark,
     ...(kind === "caddy" ? { outline: structuredClone(promo.outline) } : {}),
-    reason: uses[kind],
+    reason: uses[kind] || catalog[kind].summary,
     critique: note,
     sculpt: promo.sculpt,
   };
@@ -233,7 +239,7 @@ function replaceCompanion(pair, kind) {
     " with a " +
     title.toLowerCase() +
     ".";
-  pair.summary = promo.reason + " " + uses[kind];
+  pair.summary = promo.reason + " " + pair.concepts[1].reason;
 }
 
 function collectibles([pair, , third], subject) {
@@ -422,6 +428,7 @@ function reviewCompanion(object, options) {
   };
   const v = parameters(kind, {
     ...start,
+    ...catalog[kind]?.[size("small", "standard", "large")],
     ...targets[kind],
     ...(rugged && "wall" in start ? { wall: 3.2 } : {}),
     ...options.requested(kind),

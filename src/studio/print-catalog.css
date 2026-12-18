@@ -1,0 +1,241 @@
+.studio-panel.catalog[open] {
+  width: min(970px, 94vw);
+  height: min(790px, calc(100vh - 68px));
+}
+.print-catalog {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.print-catalog nav,
+.print-detail {
+  overflow: auto;
+  min-height: 0;
+}
+.print-catalog nav {
+  padding: 12px;
+  border-right: 1px solid var(--line);
+  background: #f8fafc;
+}
+.print-catalog nav h3 {
+  margin: 12px 10px 4px;
+  color: #547081;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.35px;
+}
+.print-catalog nav button,
+.print-sizes button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #1a3242;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  width: 100%;
+  gap: 9px;
+  text-align: left;
+}
+.print-catalog button:not(.primary):hover {
+  background: #edf2f6;
+}
+.print-catalog button[aria-pressed="true"]:not(.primary) {
+  border-color: #78b8ae;
+  background: #e3f4f0;
+  color: #105953;
+}
+.print-catalog nav button img {
+  width: 54px;
+  height: 54px;
+}
+.print-catalog nav button span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.print-catalog nav button strong {
+  font-size: 13px;
+}
+.print-catalog small {
+  font-size: 12px;
+  color: #52687a;
+}
+.print-detail {
+  display: flex;
+  flex-direction: column;
+}
+.print-scene {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 215px;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(ellipse at 53% 53%, #fcfdfc, #dce9eb);
+  isolation: isolate;
+}
+.print-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#839ea543 0.9px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(
+    90deg,
+    #000,
+    transparent 34%,
+    transparent 66%,
+    #000
+  );
+}
+.print-scene span,
+.print-scene small {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  left: 18px;
+  top: 15px;
+  color: #294f60;
+  font-weight: 600;
+  font-size: 12px;
+}
+.print-scene small {
+  top: auto;
+  bottom: 14px;
+  right: 18px;
+  left: auto;
+  font-weight: 400;
+}
+.print-scene img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.print-spec {
+  padding: 20px 26px;
+  display: grid;
+  gap: 10px;
+}
+.print-spec h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.print-spec p {
+  margin: 0;
+  font-size: 13px;
+}
+.print-sizes {
+  display: flex;
+  gap: 8px;
+}
+.studio-section .print-sizes button {
+  font-size: 12px;
+  padding: 8px;
+  justify-content: center;
+}
+.studio-section .print-sizes button[aria-pressed="true"] {
+  background: #e3f4f0;
+  color: #105953;
+  border-color: #78b8ae;
+}
+.print-sizes button {
+  display: grid;
+  gap: 2px;
+  border-color: #cedbe3;
+  padding: 10px 14px;
+  flex: 1;
+}
+.print-sizes strong {
+  text-transform: capitalize;
+}
+.print-next {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+.print-next small {
+  max-width: 34ch;
+  line-height: 1.45;
+}
+.print-next .button {
+  flex: none;
+}
+.figure-match {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  border: 1px solid #c7dedc;
+  background: linear-gradient(120deg, #dceeed, #fbfefe);
+  border-radius: 12px;
+  padding: 14px;
+  max-width: 420px;
+}
+.figure-match h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.figure-match img {
+  width: 36%;
+  max-width: 130px;
+}
+.figure-match p {
+  font-size: 13px;
+  margin: 5px 0;
+}
+.figure-match .button {
+  font-size: 13px;
+}
+.figure-swatches {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+.figure-swatches span {
+  width: 21px;
+  height: 13px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #202f3921;
+}
+.studio-section .open-prints {
+  justify-content: space-between;
+  color: #195e59;
+  background: #f2faf9;
+  border-color: #b6dbd4;
+}
+@media (max-width: 1020px) {
+  .print-catalog {
+    grid-template-columns: 245px minmax(0, 1fr);
+  }
+  .print-spec {
+    padding: 14px;
+  }
+  .print-sizes button {
+    padding: 9px;
+  }
+  .print-catalog nav button img {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-height: 800px) {
+  .print-spec {
+    gap: 7px;
+    padding: 14px 20px;
+  }
+  .print-catalog nav button img {
+    width: 42px;
+    height: 42px;
+  }
+  .print-scene {
+    min-height: 185px;
+  }
+}
