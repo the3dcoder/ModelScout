@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Plan three pairs in **Guided design**. Review evidence, draft changes and fit checks, edit each model, then build all six locally. Optional service planning supports a separate research step and independent design critique.
+- Search project artwork beyond the logo shortlist. Open public Cache Pal and Guidlands portraits, crop local images, clear edge backgrounds and turn game art into a standee with raised details and matching pieces.
+- Add image-based Meshy submissions with a separate preview and credit confirmation. Continue tracking jobs by ID.
+- Fit a two-well field kit to a rolled log and pencil. Try three lid clearances, reopen a test receipt and apply the result. Fit the indexed stand to a measured phone in either orientation.
+- Improve app ranking in watch, mobile and game workspaces. Preserve collection links for mixed families and shared raster artwork. Refresh fit checks after measurement edits and catch oversized standees.
+
 ## 0.8.1
 
 - Ignore a late resize or model load when its 3D panel has closed. This fixes a timing error found in the 0.8.0 packaged candidate.

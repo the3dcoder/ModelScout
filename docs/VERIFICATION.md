@@ -21,6 +21,47 @@ has been explicitly authorized. Keep generated outputs and release candidates.
    WASM hashes against pinned upstream revisions and packages sources/notices
    with the executable. Keep the generated SHA-256 file with the ZIP.
 
+## Local acceptance, 0.9.0
+
+On Windows x64 with Node 24.18.0 and fixture retention enabled, `npm test`
+passed 141 tests. An initial test expected the old two-family error message.
+It now checks the three-family message and exercises field kit sample exports.
+Build, format, packaging and bundle commands above passed. All 14 Electron
+workflows passed from source and again against the unpacked executable.
+The production dependency audit reported zero findings. The shared Vite
+chunk still exceeds 500 kB. Retained mode omits the destructive checks
+described under 0.5.2, including actual source and collection removal.
+
+- Fictional profile pages exercised delayed outfit layers, cross-origin and
+  account request blocking, limits, redirects, cancellation and session
+  isolation. The new guided desktop test checked a 768 px crop, background
+  removal, project image search, plan validation, edit and reset, resuming a
+  plan, six completed 3D previews, reopening the saved set and guarding an
+  unsaved working copy. It checked the reviewed image against the simulated
+  sculpture submission. Service tests used simulated responses and CLI
+  fixtures, including research, draft and critique request separation.
+- The engineering workflow edited a measured pencil, checked the updated
+  well length, exported and reopened the labeled fit gauges, applied the
+  third lid clearance and checked both orientations of a measured phone.
+  Geometry tests include closed parts, selected dimensions, width limits,
+  two levels of standee relief, clearances and the four stand positions.
+  No physical fit, camera stability or field durability is established.
+- Separate packaged read-only checks opened six authorized repositories.
+  All six selected the expected app type, collection style and companion
+  with usable initial artwork. One indexed sprite was loaded from the
+  scanned commit. A CLI media type that tried to decode binary PNGs as
+  text was replaced and rechecked on three repositories. Both supplied
+  public links reached the crop, outline and game planning screens.
+  Independent in-memory checks matched the visible pet canvas and the
+  three character layers in page order. The real projects and profiles
+  were used only for reading, without live generation or revision saves.
+- The portable launcher was inspected by extraction. All 914 payload
+  files matched the tested unpacked app by SHA-256. Thirty selected archive
+  entries plus the unpacked Manifold WASM and GLB exporter matched the build
+  inputs. All 20 ZIP files matched the bundle. The executable and ZIP
+  matched their checksum files. The launcher is unsigned and was not run.
+  No public release was published.
+
 ## Local acceptance, 0.8.1
 
 The 0.8.0 candidate passed the source suite, then failed the packaged Studio

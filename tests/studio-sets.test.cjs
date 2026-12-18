@@ -154,6 +154,31 @@ test("collection links reject invalid fields, repeated, absent, cross-app, non-r
   assert.deepEqual(final.collection, last.collection);
 });
 
+test("guided collection families must match the actual models and alternate purposes", async () => {
+  const { save, dir } = await start();
+  const families = ["tag", "dock", "plate", "stand", "token", "tray"];
+  const previous = [];
+  for (const [slot, family] of families.slice(0, 5).entries())
+    previous.push((await save(member(slot, family))).id);
+  const publish = (kinds) =>
+    save({
+      ...member(5, "tray"),
+      collection: { directions, previous, families: kinds },
+    });
+  for (const invalid of [
+    families.slice(0, 5),
+    families.with(1, "plate"),
+    families.with(5, "dock"),
+    families.with(0, "crest"),
+    families.with(2, "constructor"),
+    null,
+  ])
+    await assert.rejects(publish(invalid), /collection/);
+  const final = await publish(families);
+  const restored = await readRevision(dir, project, final.id, signal);
+  assert.deepEqual(restored.collection, { directions, previous, families });
+});
+
 test("a corrupted earlier revision cannot publish a collection or prevent individual saves", async () => {
   const { dir, save, previous, last } = await start();
   const pathName = (await fs.readdir(dir, { recursive: true })).find((s) =>

@@ -1,3 +1,4 @@
+import { pixelDetail } from "../../app/studio/pixel-detail.mjs";
 const size = 192;
 function canvas() {
   const c = document.createElement("canvas");
@@ -78,6 +79,10 @@ export async function traceMark({
     arr.sort((a, b) => a - b)[Math.floor(arr.length / 2)] || 0;
   const bg = [0, 1, 2].map((k) => median(samples.map((p) => p[k])));
   let filled = 0;
+  let left = size,
+    right = 0,
+    top = size,
+    bottom = 0;
   for (let i = 0; i < mask.length; i++) {
     const j = i * 4;
     const distance = Math.max(...rgb(j).map((c, k) => Math.abs(c - bg[k])));
@@ -89,12 +94,20 @@ export async function traceMark({
     if ((inverted ? !solid : solid) && x >= 6 && x < 186 && y >= 6 && y < 186) {
       mask[i] = 255;
       filled++;
+      left = Math.min(x, left);
+      right = Math.max(x, right);
+      top = Math.min(y, top);
+      bottom = Math.max(y, bottom);
       out.data.set([24, 48, 62, 255], j);
     }
   }
   dst.putImageData(out, 0, 0);
   return {
     mask,
+    maxHeight: filled
+      ? Math.floor((145000 * (bottom - top + 1)) / (right - left + 1)) / 1000
+      : 0,
+    detail: candidate?.gameArt && !inverted ? pixelDetail(pixels, mask) : null,
     source: original.toDataURL("image/png"),
     outline: tile.toDataURL("image/png"),
     error:

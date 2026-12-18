@@ -15,7 +15,7 @@ function repositoryName(value) {
   return name;
 }
 
-async function github(endpoint, signal, consume) {
+async function github(endpoint, signal, consume, raw = false) {
   signal.throwIfAborted();
   const controller = new AbortController();
   const combined = AbortSignal.any([
@@ -25,7 +25,16 @@ async function github(endpoint, signal, consume) {
   ]);
   const child = spawn(
     "gh",
-    ["api", "--hostname", "github.com", "--method", "GET", endpoint],
+    // gh attempts a UTF-8 JSON transform for +json media types, even on a PNG.
+    [
+      "api",
+      "--hostname",
+      "github.com",
+      "--method",
+      "GET",
+      ...(raw ? ["-H", "Accept: application/vnd.github.raw"] : []),
+      endpoint,
+    ],
     {
       windowsHide: true,
       stdio: ["ignore", "pipe", "ignore"],
@@ -164,4 +173,56 @@ async function visitGitHub(value, inventory, signal) {
   );
   return { name, revision: commit.sha };
 }
-module.exports = { repositoryName, listProjects, visitGitHub, visitSnapshot };
+function artworkEndpoint({ name, revision }, relative) {
+  if (
+    !/^[0-9a-f]{40}$/.test(revision) ||
+    typeof relative !== "string" ||
+    relative
+      .split("/")
+      .some((p) => !p || p === "." || p === ".." || /[\\:\x00-\x1f]/.test(p))
+  )
+    throw new Error("Reopen the repository and select artwork again.");
+  return (
+    "repos/" +
+    repositoryName(name) +
+    "/contents/" +
+    relative.split("/").map(encodeURIComponent).join("/") +
+    "?ref=" +
+    revision
+  );
+}
+async function githubArtwork(origin, relative, signal) {
+  return github(
+    artworkEndpoint(origin, relative),
+    signal,
+    async (stream) => {
+      const parts = [];
+      let size = 0;
+      for await (const part of stream) {
+        signal.throwIfAborted();
+        size += part.length;
+        if (size > 4 * 1024 ** 2)
+          throw new Error("Choose an image up to 4 MiB.");
+        parts.push(part);
+      }
+      const bytes = Buffer.concat(parts);
+      if (
+        !bytes.length ||
+        bytes
+          .toString("ascii", 0, 60)
+          .startsWith("version https://git-lfs.github.com/")
+      )
+        throw new Error("Open the original image from a local checkout.");
+      return bytes;
+    },
+    true,
+  );
+}
+module.exports = {
+  repositoryName,
+  listProjects,
+  visitGitHub,
+  visitSnapshot,
+  githubArtwork,
+  artworkEndpoint,
+};

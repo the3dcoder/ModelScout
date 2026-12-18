@@ -36,6 +36,40 @@ dependency and build directories, generated files and likely credential files.
 Local folder counts exclude the contents of pruned directories. Skip rules
 cannot identify all sensitive data. See [privacy](../PRIVACY.md#project-studio).
 
+## Game artwork
+
+Open **Game artwork** on the start screen or in the artwork sidebar of a
+project. Choose one of these sources.
+
+- Paste a public HTTPS link from `cachepal.com/pal/` or `guidlands.com/profiles/`
+  and choose **Load public profile**. Use the complete profile ID with no query
+  or fragment. Studio reads the visible pet canvas or character layers in an
+  isolated session. Confirm the outfit and pose. A site change, missing
+  portrait or connection problem can prevent import.
+- Use **Choose image** for a screenshot, sprite sheet or exported portrait.
+- In a project, filter by words in an image path, select a file and choose
+  **Load project image**. This list spans apps and shared assets. It holds
+  up to 16,384 unique paths or 4 MiB of names within the scan budget. It
+  excludes test and sample folders. The selected image is read on demand
+  from the original folder or the same GitHub commit.
+
+Drag or use the arrow keys to center the subject. Zoom to one sprite. For a
+solid background, choose **Remove background**, pick a corner and adjust
+tolerance. Only matching colors connected to an edge are cleared. Check the
+transparent area, optionally name the subject and choose **Use artwork**.
+The 768 × 768 crop stays in memory. A saved design retains its normalized
+192 × 192 artwork for rebuilding. Reopen the same public link or an identical
+local image to get back to its separate artwork History. Imports made inside
+a project stay with that app instead.
+
+A standee is an upright cutout on a plinth. The local builder looks for
+contrasting features within game art and can add a second relief level.
+Plain or noisy artwork can give a single raised silhouette. A backing joins
+separate islands. The silhouette is limited to 145 mm across before the
+plinth. Choose a smaller height or a tighter crop if needed. Inspect thin
+joins and supports in a slicer. See [Optional sculpture](#optional-sculpture)
+for a rounded interpretation.
+
 ## Check the mark
 
 Compare **Source** and **Raised outline**. A small centered symbol usually
@@ -45,6 +79,37 @@ up to 20 ranked images of at most 1 MiB each, choose another image up to
 JPEG, WebP, SVG, GIF, BMP and ICO. Adjust contrast or invert the trace.
 The 192 × 192 outline represents the raised area. Very fine features can
 merge or disappear. Confirm the smallest strokes in the slicer.
+
+## Guided design
+
+1. Choose **Guided design** or **Plan six models**. Check the displayed
+   artwork, collection style and project companion. A game collection
+   includes a standee and a token. A watch can still suggest a workout
+   stand, field kit or puck rest according to its main activity.
+2. Set a **Design goal** and review the **Project brief**. Local planning
+   recognizes supported measurements with units. For example, try
+   `Compact kit. Log length 67 mm, pencil length 84 mm.` Confirm the
+   result in the editors. Describe the working constraints explicitly.
+3. **Prepare plan** runs locally. It reads project evidence, measures the
+   raised mark, drafts three pairs and adjusts their designs using shape and
+   fit rules. It makes no web requests. For service planning select ChatGPT
+   via Codex, OpenAI or Claude. Review the optional research and image choices,
+   then choose **Send for planning**. Public research adds a request before
+   the two design stages. Only the draft receives the selected image. A
+   separate request to the same service critiques and revises the geometry
+   of all three pairs. Review any warnings or citations.
+4. Select each pair to inspect the critique and expand **Draft to current
+   plan**. Edit direction names, model names, colors, families and dimensions.
+   Fit checks refresh as measurements change. For example, the medallion
+   check accounts for the narrowest tray in the set. **Reset pair** restores
+   the reviewed values for that pair. **Back to brief** allows a new plan.
+   **Resume previous plan** returns to the earlier inputs and edits without
+   another request.
+5. **Build six models** runs the local geometry engine. A plan alone does
+   not create revisions. Review each finished model before export. Use
+   **Review plan** to revisit the in-memory plan and **History** for saved
+   models. Each later build is a new revision. Changing projects closes
+   unbuilt plans.
 
 ## Explore six models locally
 
@@ -132,6 +197,9 @@ Use the parts list for individual print dimensions.
 | 3D printing | Emblem key tag | Spool label clip |
 | Mobile, web or general | Emblem key tag | Workout phone stand |
 
+An independent **Game artwork** project starts its local pair with a
+character standee. **Guided design** offers a separate choice of companion.
+
 For custom designs, select one **Design service**. The same selection applies
 to render review and can be changed before sending. No automatic cross-provider
 retry or comparison spends a second account's credits.
@@ -171,7 +239,7 @@ measure hidden surfaces or establish physical stability.
 
 ## Check fit before printing
 
-Select the stand or capsule, then **Dimensions** and **Preview fit test**.
+Select the stand, capsule or field kit, then **Dimensions** and **Preview fit test**.
 Start with the same dimensions, material, orientation and slicer settings you
 plan to use for the finished part. Expand **Print setup** to enter optional
 printer, material and settings notes. **Export set** creates four STL files plus
@@ -185,6 +253,9 @@ and all three mates together.
   ring until the flange seats on the rim. The numbers show radial clearance
   over 10 mm of engagement. The thin test walls can flex differently from
   the final body and cap.
+- The field kit uses a tray gauge and three labeled lid samples at 0.10 mm
+  increments. Each number is the clearance on one side. Check a full-size
+  lid as well. Long walls can warp more than the small gauge.
 
 Choose the number that slides freely with the least play, then **Apply to full
 model**. The preview rebuilds locally. The other dimensions stay the same.
@@ -207,9 +278,15 @@ opening. The two STLs cover all four rows. The GLB shows the assembled tilt
 selected in **Preview tilt from vertical**.
 
 1. Measure the phone with its case. Choose **Portrait** or **Landscape** in **Phone fit guide** and enter the measurements in mm. The generic phone guide uses a flat back. Check actual lens bumps, side buttons, cable bend and lens clearance separately.
-2. Adjust **Case slot**, **Support above seat**, **Stand width** and **Tab clearance per side** as needed. Print the cradle flat on its back. Inspect the lip and sockets for support needs. Test a fit before relying on the stand.
+2. Set the spare space and choose **Apply phone fit**, then **Update 3D preview**. The guide proposes the slot, support and width. Check the shelf overhang, charging notch and projected phone center at the chosen angle. The projection excludes stand weight, camera bumps and impacts. Print the cradle flat on its back. Inspect the lip and sockets for support needs. Check the tab clearance with a test print.
 3. Set both tabs in the same row at 0°, 10°, 20° or 30° from vertical. Center the device between the paired lip markings. Check for play and tipping. Record the row, phone orientation, height and base location to repeat a framing setup. Different rows change the camera position as well as tilt.
 4. Switch the guide to **Stand only** before export. No phone or lens model is included in the solids. Project studio has no camera capture or exercise tracking.
+
+**Field log and pencil kit** has a two-well tray with a finger recess and a
+separate slip lid with a 7 mm overlap. Measure length and diameter of each
+item, including the ends. The contents allowance applies on each side of
+each item. Lid clearance controls the overlap fit separately. The kit has
+no seal or latch. Secure it and protect the contents from moisture.
 
 **Hidden log capsule** has a body and a slip cap with an internal mark.
 Measure the roll and test radial clearance. The cap has no gasket or latch.
@@ -219,12 +296,14 @@ channel and bend. Check the spool clip's bridging and slot in your slicer.
 ## Optional sculpture
 
 Open **Sculpt** and set a Meshy session key. Review or rewrite the suggested
-prompt and acknowledge the credit use. **Start Meshy generation** submits one
-text-to-3D request with texture generation. Save the ID before changing
+prompt, or choose **Selected artwork** to see the PNG for an image-based
+job. A single view leaves hidden surfaces up to the service. Confirm the
+input and credit use. **Start Meshy generation** submits one textured job.
+The image route sends the displayed PNG in place of a prompt. Save the ID before changing
 projects or closing the window. Paste an ID and choose **Check task** to
 resume without paying for another submission. Closing the window leaves
 submitted jobs running. If a submission times out, check the Meshy dashboard
-before retrying. An unconfirmed submission clears the prompt approval.
+before retrying. An unconfirmed submission clears the submission approval.
 Use the existing ID to check progress. Choose **Start a separate paid task**
 only if you intend to use more credits. A task with an unfamiliar status can
 be checked again by ID.
@@ -256,5 +335,6 @@ The adapters use [OpenAI structured outputs](https://developers.openai.com/api/d
 [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs),
 [OpenAI web search](https://developers.openai.com/api/docs/guides/tools-web-search),
 [Claude web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool),
-[Meshy text-to-3D](https://docs.meshy.ai/en/api/v2/text-to-3d) and
+[Meshy text-to-3D](https://docs.meshy.ai/en/api/v2/text-to-3d),
+[Meshy image-to-3D](https://docs.meshy.ai/en/api/v2/image-to-3d) and
 [Meshy task status](https://docs.meshy.ai/en/api/v2/tasks).

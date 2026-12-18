@@ -7,6 +7,7 @@ const { fixture } = require("./helpers.cjs");
 const { visitSnapshot } = require("../app/studio/github.cjs");
 const {
   analyze,
+  gameImage,
   inventory,
   readBounded,
 } = require("../app/studio/project.cjs");
@@ -178,6 +179,166 @@ test("a watch target from Swift and a Wear OS target from the Android manifest s
   assert.equal(swift.candidates[0].data.toString(), "watchicon");
   assert.equal(r.apps[0].title, "City Loop");
   assert.equal(r.apps[0].candidates.length, 0);
+});
+
+test("a named wearable outranks a generic phone host and skips Android test and debug overlays", () => {
+  const entries = [
+    [
+      "apple/PhoneApp/Info.plist",
+      "<key>CFBundleDisplayName</key><string>Phone App</string>",
+    ],
+    ["apple/WatchApp/Info.plist", "<key>WKWatchKitApp</key><true/>"],
+    [
+      "wear/src/main/AndroidManifest.xml",
+      '<uses-feature android:name="android.hardware.type.watch"/><application android:label="@string/app_name" />',
+    ],
+    [
+      "wear/src/main/res/values/strings.xml",
+      '<string name="app_name">Copper Pocket</string>',
+    ],
+    ["wear/src/main/res/drawable/monster_blue.png", "sprite"],
+    [
+      "wear/src/main/README.md",
+      "# Copper Pocket\nA virtual pet game with character artwork",
+    ],
+    [
+      "wear/src/debug/AndroidManifest.xml",
+      '<application android:label="Debug" />',
+    ],
+    [
+      "wear/src/androidTest/AndroidManifest.xml",
+      '<application android:label="Test app" />',
+    ],
+    [
+      "wear/src/androidTest/res/values/strings.xml",
+      '<string name="app_name">Test runner</string>',
+    ],
+    ["wear/src/debug/res/drawable/monster.png", "debug"],
+    ...Array.from({ length: 12 }, (_, i) => [
+      "apple/PhoneApp/Screen" + i + ".swift",
+      "import SwiftUI",
+    ]),
+  ];
+  const p = gather(entries);
+  assert.equal(p.apps.length, 3);
+  assert.deepEqual(p.apps, gather(entries.reverse()).apps);
+  assert.equal(p.title, "Copper Pocket");
+  assert.equal(p.domain, "watches");
+  assert.equal(p.gameArt, true);
+  assert.equal(p.suggestedCompanion, "dock");
+  assert.equal(p.apps[0].suggestedCompanion, "dock");
+  assert.equal(p.apps[0].platforms[0], "Wear OS");
+  assert.equal(p.apps[0].candidates[0].gameArt, true);
+  assert.ok(p.apps.some((app) => app.title === "Phone App"));
+  assert.deepEqual(p.gameFiles, [
+    "wear/src/main/res/drawable/monster_blue.png",
+  ]);
+});
+
+test("watch companions reflect the main workflow despite incidental minigame evidence", () => {
+  for (const [text, companion] of [
+    ["Track workouts and log sets", "stand"],
+    ["Trail map, geocaching and waypoint navigation", "fieldkit"],
+  ]) {
+    const p = gather([
+      ["Watch/Info.plist", "<key>WKWatchKitApp</key><true/>"],
+      ["Watch/README.md", "# Starboard\n" + text],
+      ["Watch/Break.swift", "// puzzle gameplay with a virtual pet"],
+      ["Watch/Sprites/hero.png", "image"],
+    ]);
+    assert.equal(p.domain, "watches");
+    assert.ok(p.signals.some((s) => s.key === "games"));
+    assert.equal(p.gameArt, false);
+    assert.equal(p.suggestedCompanion, companion);
+    assert.equal(p.apps[0].candidates[0].gameArt, true);
+  }
+});
+
+test("a product website with artwork ranks ahead of its tools and service without hiding them", () => {
+  const entries = [
+    ["tools/Runner/Check.csproj", "<OutputType>Exe</OutputType>"],
+    ["api/Backend.csproj", "<OutputType>Exe</OutputType>"],
+    [
+      "src/Main/wwwroot/manifest.webmanifest",
+      JSON.stringify({ name: "Pocket Orchard" }),
+    ],
+    ["src/Main/wwwroot/README.md", "# Pocket Orchard\nVirtual pet game"],
+    ["src/Main/wwwroot/img/pets/bee.webp", "image"],
+    ...Array.from({ length: 10 }, (_, i) => [
+      "tools/Runner/File" + i + ".cs",
+      "// gameplay",
+    ]),
+  ];
+  const p = gather(entries);
+  assert.equal(p.apps.length, 3);
+  assert.equal(p.title, "Pocket Orchard");
+  assert.equal(p.domain, "games");
+  assert.equal(p.gameArt, true);
+  assert.equal(p.apps[0].platforms[0], "Web");
+});
+
+test("the optional image picker indexes safe shared paths beyond the app shortlist without extra payloads", () => {
+  const shared = Array.from({ length: 25 }, (_, i) => [
+    "shared/monsters/item-" + i + ".png",
+    "sprite",
+  ]);
+  const large = "shared/sprites/portrait.webp";
+  const p = gather([
+    ["apps/Red/app.json", '{"name":"Red"}'],
+    ["apps/Blue/app.json", '{"name":"Blue"}'],
+    ...shared,
+    shared[0],
+    [large, Buffer.alloc(1024 ** 2 + 1)],
+    ["shared/Sprites/glyph.svg", ""],
+    ["examples/hero.png", "test"],
+    ["node_modules/hero.png", "dependency"],
+    ["shared/privateKey.png", "sensitive"],
+    ["shared/message.md", "document"],
+  ]);
+  assert.deepEqual(
+    p.gameFiles,
+    [...shared.map(([name]) => name), large].sort(),
+  );
+  assert.ok(p.apps.every((app) => app.candidates.length === 0));
+  for (const invalid of [
+    "../images/pet.png",
+    "C:/file.png",
+    "foo\\bar.png",
+    "debug.env",
+    "tests/pet.png",
+    "credentials/art.png",
+    "dist/art.png",
+    "image.pdf",
+  ])
+    assert.equal(gameImage(invalid, 12), false);
+  assert.equal(gameImage(large, 4 * 1024 ** 2), true);
+  for (const size of [0, -1, 4 * 1024 ** 2 + 1, NaN])
+    assert.equal(gameImage(large, size), false);
+});
+
+test("the shared image index bounds path count and total UTF-8 bytes independently", () => {
+  for (const [prefix, expected] of [
+    ["hero-", 16384],
+    ["猫".repeat(500), null],
+  ]) {
+    const inv = inventory();
+    const data = Buffer.from("image");
+    const limit =
+      expected ||
+      Math.floor((4 * 1024 ** 2) / Buffer.byteLength(prefix + "00000.png"));
+    for (let i = 0; i <= limit; i++) {
+      const name = prefix + String(i).padStart(5, "0") + ".png";
+      inv.plan(name, data.length)(data);
+    }
+    const p = inv.result({ name: "Inbox" });
+    assert.equal(p.gameFiles.length, limit);
+    assert.equal(p.skipped["game artwork index"], 1);
+    assert.ok(
+      p.gameFiles.reduce((n, s) => n + Buffer.byteLength(s), 0) <=
+        4 * 1024 ** 2,
+    );
+    assert.equal(p.candidates.length, 20);
+  }
 });
 
 test("ordinary folders retain one inferred application when no manifest is present", () => {

@@ -286,6 +286,7 @@
   object-fit: contain;
 }
 .scout-pairs button span {
+  max-width: 100%;
   display: grid;
   gap: 1px;
   font-size: 10px;
@@ -293,6 +294,9 @@
   text-transform: uppercase;
 }
 .scout-pairs strong {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   font-size: 12px;
   letter-spacing: 0;
   color: #173f52;

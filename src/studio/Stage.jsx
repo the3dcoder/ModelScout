@@ -40,7 +40,9 @@ const directions = {
 };
 function defaultDirection(kind) {
   if (kind === "stand") return [3.9, 2.9, 4.3];
-  if (kind === "stand-fit" || kind === "capsule-fit") return [0, 5.5, 1.8];
+  if (kind.endsWith("-fit")) return [0, 5.5, 1.8];
+  if (kind === "figurine") return [1.6, 1.5, 5];
+  if (kind === "fieldkit") return [1.1, 5, 3.6];
   if (
     ["plate", "tag", "token", "tray", "dock", "spool", "crest"].includes(kind)
   )

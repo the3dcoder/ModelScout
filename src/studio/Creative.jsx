@@ -83,6 +83,7 @@ export function Collection({
   pick,
   open,
   more,
+  planned,
   defaults,
   locked,
   options,
@@ -125,7 +126,7 @@ export function Collection({
                           {c ? options.designs[c.kind].goal : "Preparing"}
                           <strong>
                             {built
-                              ? options.designs[c.kind].title
+                              ? c.title || options.designs[c.kind].title
                               : c?.failed
                                 ? "Build failed"
                                 : locked
@@ -185,7 +186,7 @@ export function Collection({
           disabled={locked || !canBuild}
           onClick={more}
         >
-          <RotateCw size={15} /> Generate six more
+          <RotateCw size={15} /> {planned ? "Review plan" : "Generate six more"}
         </button>
       </footer>
     </>

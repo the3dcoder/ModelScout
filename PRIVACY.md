@@ -33,6 +33,19 @@ Opening a folder inspects supported files locally. Browsing GitHub queries the
 account signed into GitHub CLI. Opening a repository requests the current commit
 and its source snapshot from GitHub. Filtering happens on this PC after download.
 The reader does not check out, run, edit or upload repository code.
+Loading an indexed image from GitHub requests that file at the scanned commit.
+The project image list contains relative paths and stays in memory.
+
+**Load public profile** contacts the selected Cache Pal or Guidlands site
+without your browser login. Studio uses a temporary sandboxed session to
+read the portrait, including the public scripts, display data and sprites
+needed to draw it. The site receives normal request information such as
+your IP address and the requested profile. A profile link alone does not
+submit an image to a generation service. **Choose image** and cropping are local.
+An independent artwork project uses a hash of the profile URL or original
+image bytes to locate its History. Artwork imported into an existing project
+uses that app's History. The saved raster and any subject name in the design
+can still identify the character. Review them before sharing a design.
 
 While a project is open, the studio keeps app selections, edited briefs,
 artwork, task details and measurements in memory. Switching apps is local.
@@ -49,6 +62,15 @@ Reopening, comparing, editing an outline and exporting use local processing.
 
 Open a research reference only if you trust its destination. Clicking it opens
 the HTTPS address in your default browser, which contacts that site.
+
+**Guided design** starts locally. **Send for planning** uses your selected
+provider for a draft and a separate critique and revision. The optional
+research step sends the goal and brief first. The draft receives that text,
+applicable subject name, design constraints, family choices, research notes
+and an optional 192 × 192 artwork image. The critique receives the text,
+design rules and draft geometry. The image goes only to the draft request.
+Review the text for project details before sending. Building the approved
+plan and resuming the previous plan are local actions.
 
 **Send & generate models** uses the selected service. The optional research
 step sends the reviewed brief and research instructions. Web queries can include
@@ -69,7 +91,10 @@ An attached PNG and the design schema can remain in the app data folder under
 memory until cleared or the app exits. Studio can use the OpenAI key already set
 for cloud identification. Clearing that key inside Studio only changes Studio.
 
-**Start Meshy generation** sends the reviewed prompt and model settings.
+**Start Meshy generation** sends generation settings and either the reviewed
+prompt or the displayed PNG. Image mode can send the full 768 × 768 crop,
+including any visible names or background left in the frame. A restored
+revision or regular emblem uses the 192 × 192 artwork instead.
 Checking an existing job sends its task ID. Opening a completed result downloads
 a signed GLB from Meshy's asset service. Closing Studio does not cancel a paid job.
 Exports can include the project name, relative app folder, revision, relative

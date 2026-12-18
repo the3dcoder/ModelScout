@@ -99,7 +99,10 @@ test("fit-test worker builds distinct, valid samples and refuses unsupported kin
     project: { id },
     destinations,
   } = await startup();
-  await assert.rejects(api.studioFit(fitInput(id, "tag")), /stand or capsule/);
+  await assert.rejects(
+    api.studioFit(fitInput(id, "tag")),
+    /stand, capsule or field kit/,
+  );
   await assert.rejects(
     api.studioFit(fitInput(id, "stand", { gap: 0 })),
     /clearance/,
@@ -112,6 +115,7 @@ test("fit-test worker builds distinct, valid samples and refuses unsupported kin
     ["stand", { angle: 30, gap: 0.5 }],
     ["stand", { angle: 0, gap: 0.12 }],
     ["capsule", { bore: 65, gap: 0.8 }],
+    ["fieldkit", { pencilLength: 123, gap: 0.35 }],
   ]) {
     const model = await api.studioFit(fitInput(id, kind, values));
     assert.equal(model.kind, kind + "-fit");

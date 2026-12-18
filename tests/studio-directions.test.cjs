@@ -294,7 +294,10 @@ test("both API schemas constrain outlines to the new families and accept the ori
   for (const body of calls) {
     const schema = (body.text || body.output_config).format.schema;
     const branches = schema.properties.concepts.items.anyOf;
-    assert.equal(branches.length, 10);
+    assert.deepEqual(
+      branches.map((b) => b.properties.kind.enum[0]),
+      Object.keys(designs),
+    );
     for (const branch of branches) {
       const kind = branch.properties.kind.enum[0];
       assert.equal(
