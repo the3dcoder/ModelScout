@@ -101,6 +101,37 @@ const crypto = require("node:crypto");
     );
     await button("Project studio").click();
     await button("Open folder").click();
+    // Force delivery during React's detach, after the ref is cleared and
+    // before deferred effect cleanup. A native resize can arrive here too.
+    await page.evaluate(() => {
+      window.lateSizes = 0;
+      const resize = new WeakMap();
+      window.ResizeObserver = class extends ResizeObserver {
+        constructor(fn) {
+          super(fn);
+          this.fire = fn;
+        }
+        observe(node, ...rest) {
+          if (node.classList.contains("studio-canvas"))
+            resize.set(node, this.fire);
+          return super.observe(node, ...rest);
+        }
+      };
+      const remove = Node.prototype.removeChild;
+      Node.prototype.removeChild = function (node) {
+        const target = node.querySelector?.(".studio-canvas");
+        const result = remove.call(this, node);
+        if (resize.has(target)) {
+          window.lateSizes++;
+          try {
+            resize.get(target)();
+          } catch (e) {
+            window.resizeFailure = e.message;
+          }
+        }
+        return result;
+      };
+    });
     await button("Build local previews").click();
     await view("plate");
     await inspect();
@@ -195,6 +226,8 @@ const crypto = require("node:crypto");
       Array.from(window.cameraContexts).every((gl) => gl.isContextLost()),
     );
     assert.ok((await page.evaluate(() => window.cameraContexts.size)) >= 6);
+    assert.ok((await page.evaluate(() => window.lateSizes)) > 0);
+    assert.equal(await page.evaluate(() => window.resizeFailure), undefined);
     assert.deepEqual(errors, []);
     console.log("Studio camera checks passed");
   } catch (error) {

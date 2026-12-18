@@ -253,6 +253,10 @@ export const Stage = forwardRef(function Stage(
     [],
   );
   useEffect(() => {
+    // React can detach the host before a queued size notification arrives
+    // or before GLB parsing finishes. Only attach to this live mount.
+    const container = host.current;
+    if (!container) return;
     let closed = false,
       controls,
       renderer,
@@ -263,7 +267,7 @@ export const Stage = forwardRef(function Stage(
     setMessage("Opening preview…");
     (async () => {
       const built = await prepareScene(model, guide);
-      if (closed) {
+      if (closed || host.current !== container || !container.isConnected) {
         clear(built.scene);
         return;
       }
@@ -277,7 +281,7 @@ export const Stage = forwardRef(function Stage(
         preserveDrawingBuffer: true,
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio * 1.5, 2));
-      host.current.appendChild(renderer.domElement);
+      container.appendChild(renderer.domElement);
       controls = new OrbitControls(cam, renderer.domElement);
       controls.enableDamping = false;
       controls.minDistance = 0.9;
@@ -325,8 +329,9 @@ export const Stage = forwardRef(function Stage(
         broadcast(name);
       };
       function resize() {
-        if (closed) return;
-        const { clientWidth: w, clientHeight: h } = host.current;
+        if (closed || host.current !== container || !container.isConnected)
+          return;
+        const { clientWidth: w, clientHeight: h } = container;
         if (!w || !h) return;
         cam.aspect = w / h;
         renderer.setSize(w, h);
@@ -343,7 +348,7 @@ export const Stage = forwardRef(function Stage(
       if (link?.current) peer(link.current);
       else view("Reset");
       observer = new ResizeObserver(resize);
-      observer.observe(host.current);
+      observer.observe(container);
       viewer.current = { renderer, scene, camera: cam, view, halfSize };
       setMessage("");
       ready?.(model.id);

@@ -1,6 +1,6 @@
 {
   "name": "model-scout",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "A local model and game asset discovery and organization workbench",
   "author": "Big Bwain LLC",
@@ -21,12 +21,12 @@
     "appId": "com.bigbwain.modelscout",
     "productName": "Model Scout",
     "directories": {
-      "output": "release/0.8.0"
+      "output": "release/0.8.1"
     },
     "files": [
       "app/**/*",
       "src/costing.mjs",
-      "dist/0.8.0/**/*",
+      "dist/0.8.1/**/*",
       "package.json",
       "docs/THIRD_PARTY.md",
       "notices/**/*",
