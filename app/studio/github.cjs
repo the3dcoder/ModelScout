@@ -107,24 +107,51 @@ async function listProjects(signal) {
 
 // Consume the transport archive in memory. No checkout, extraction, hooks or nested archives.
 async function visitSnapshot(stream, inventory, signal) {
+  signal.throwIfAborted();
   let total = 0,
-    entries = 0;
-  for await (const entry of readEntries(stream, { strict: true })) {
+    entries = 0,
+    prefix;
+  for await (const entry of readEntries(stream, {
+    strict: true,
+    platform: "posix",
+  })) {
     signal.throwIfAborted();
     if (++entries > 250000 || (total += entry.size) > 2 * 1024 ** 3) {
       throw new Error(
         "Repository exceeds 250,000 entries or 2 GiB. Open a local project folder instead.",
       );
     }
-    const name = entry.path.split("/").slice(1).join("/");
+    // GitHub archives have one wrapper directory. Never strip arbitrary
+    // path components and let an absolute or mixed-root path masquerade
+    // as an app manifest in that directory.
+    const slash = entry.path.indexOf("/");
+    const wrapper = entry.path.slice(0, slash);
+    if (
+      slash < 1 ||
+      wrapper === "." ||
+      wrapper === ".." ||
+      /[\\\0-\x1f:]/.test(wrapper) ||
+      (prefix && wrapper !== prefix)
+    ) {
+      inventory.skip("unsafe names");
+      continue;
+    }
+    prefix = wrapper;
+    const name = entry.path.slice(slash + 1);
     if (!name || entry.type === "Directory") continue;
     if (entry.type !== "File" && entry.type !== "OldFile") {
       inventory.skip("links");
       continue;
     }
     const accept = inventory.plan(name, entry.size);
-    if (accept) accept(Buffer.from(await entry.bytes()));
+    signal.throwIfAborted();
+    if (accept) {
+      const data = await entry.bytes();
+      signal.throwIfAborted();
+      accept(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+    }
   }
+  signal.throwIfAborted();
 }
 
 async function visitGitHub(value, inventory, signal) {
