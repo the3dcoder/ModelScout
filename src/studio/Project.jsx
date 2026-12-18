@@ -8,6 +8,7 @@ import {
   ScanSearch,
   FileCode2,
   Gamepad2,
+  BookOpen,
 } from "lucide-react";
 
 const api = window.scout;
@@ -23,7 +24,7 @@ function EvidenceCounts({ counts, scope }) {
     </p>
   );
 }
-export function Start({ run, load, progress, busy, openArtwork }) {
+export function Start({ run, load, progress, busy, openArtwork, openCatalog }) {
   const [repos, setRepos] = useState(null),
     [name, setName] = useState("");
   const read = (github) =>
@@ -120,9 +121,14 @@ export function Start({ run, load, progress, busy, openArtwork }) {
             <FolderOpen size={17} /> Open folder
           </button>
         </div>
-        <button className="button" disabled={!!busy} onClick={openArtwork}>
-          <Gamepad2 size={17} /> Game artwork
-        </button>
+        <div className="studio-pickers">
+          <button className="button" disabled={!!busy} onClick={openArtwork}>
+            <Gamepad2 size={17} /> Game artwork
+          </button>
+          <button className="button" disabled={!!busy} onClick={openCatalog}>
+            <BookOpen size={17} /> Print catalog
+          </button>
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -201,6 +207,7 @@ export function Evidence({
   custom,
   pickArt,
   openArtwork,
+  openCatalog,
   chooseApp,
 }) {
   const { origin, counts, signals, candidates } = project;
@@ -212,11 +219,13 @@ export function Evidence({
           <h2>{project.title}</h2>
         </div>
         <p className="studio-small" title={origin.revision || origin.folder}>
-          {origin.artKey
-            ? [project.subject, "Local artwork history"]
-                .filter(Boolean)
-                .join(" · ")
-            : origin.name}{" "}
+          {project.starter
+            ? "Local catalog history"
+            : origin.artKey
+              ? [project.subject, "Local artwork history"]
+                  .filter(Boolean)
+                  .join(" · ")
+              : origin.name}{" "}
           {origin.revision && " · " + origin.revision.slice(0, 8)}
         </p>
         {project.apps.length > 1 && (
@@ -258,44 +267,49 @@ export function Evidence({
             ))}
           </select>
         </label>
-        <details>
-          <summary>{quantity(counts.seen, "file")} · View evidence</summary>
-          <EvidenceCounts counts={counts} scope="Entire project" />
-          {project.apps.length > 1 && (
-            <EvidenceCounts counts={project.appCounts} scope="This app" />
-          )}
-          {project.evidence.map((path) => (
-            <p key={path}>{path}</p>
-          ))}
-          {project.workflows.length > 0 && (
-            <p>Possible features include {project.workflows.join(", ")}.</p>
-          )}
-          {origin.artKey ? (
-            <p>Reopen the same source to view these revisions.</p>
-          ) : (
-            <p>
-              Game artwork lists {quantity(project.gameFiles.length, "image")}{" "}
-              across the project. The reader limits each text file to 2 MiB and
-              total content to 512 MiB.
-            </p>
-          )}
-          {project.titleSource && <p>Title from {project.titleSource}</p>}
-          {Object.entries(project.skipped).map(([label, n]) => (
-            <div key={label}>
-              {n} skipped · {label}
-            </div>
-          ))}
-          {signals.map((s) => (
-            <div key={s.key} className="studio-signals">
-              <strong>{project.domainNames[s.key]}</strong>
-              {s.files.slice(0, 3).map((f) => (
-                <p key={f.path}>
-                  {f.signal} · {f.path}
-                </p>
-              ))}
-            </div>
-          ))}
-        </details>
+        <button className="button open-prints" onClick={openCatalog}>
+          <BookOpen size={15} /> Print catalog <ArrowRight size={15} />
+        </button>
+        {!project.starter && (
+          <details>
+            <summary>{quantity(counts.seen, "file")} · View evidence</summary>
+            <EvidenceCounts counts={counts} scope="Entire project" />
+            {project.apps.length > 1 && (
+              <EvidenceCounts counts={project.appCounts} scope="This app" />
+            )}
+            {project.evidence.map((path) => (
+              <p key={path}>{path}</p>
+            ))}
+            {project.workflows.length > 0 && (
+              <p>Possible features include {project.workflows.join(", ")}.</p>
+            )}
+            {origin.artKey ? (
+              <p>Reopen the same source to view these revisions.</p>
+            ) : (
+              <p>
+                Game artwork lists {quantity(project.gameFiles.length, "image")}{" "}
+                across the project. The reader limits each text file to 2 MiB
+                and total content to 512 MiB.
+              </p>
+            )}
+            {project.titleSource && <p>Title from {project.titleSource}</p>}
+            {Object.entries(project.skipped).map(([label, n]) => (
+              <div key={label}>
+                {n} skipped · {label}
+              </div>
+            ))}
+            {signals.map((s) => (
+              <div key={s.key} className="studio-signals">
+                <strong>{project.domainNames[s.key]}</strong>
+                {s.files.slice(0, 3).map((f) => (
+                  <p key={f.path}>
+                    {f.signal} · {f.path}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </details>
+        )}
       </section>
       <section className="studio-section">
         <h2>Artwork</h2>

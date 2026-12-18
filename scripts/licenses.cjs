@@ -2,6 +2,12 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const upstream = [
   [
+    "fflate-LICENSE.txt",
+    "101arrowz/fflate",
+    "d3243651cb142e3e04f3e4bc037b9e985878f444",
+    "LICENSE",
+  ],
+  [
     "OCCT-LICENSE_LGPL_21.txt",
     "Open-Cascade-SAS/OCCT",
     "d2abb6d844231cb8f29be6894440874a4700e4a5",

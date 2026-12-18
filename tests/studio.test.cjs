@@ -195,7 +195,19 @@ test("all project types pair the two goals, every family makes checked printable
       checkGlb(Buffer.from(model.glb));
       assert.equal(
         model.parts.length,
-        ["stand", "capsule", "fieldkit"].includes(kind) ? 2 : 1,
+        kind === "counter"
+          ? 3
+          : [
+                "stand",
+                "capsule",
+                "fieldkit",
+                "screwcache",
+                "stumpcache",
+                "rockcache",
+                "wraps",
+              ].includes(kind)
+            ? 2
+            : 1,
       );
       for (const p of model.parts) {
         assert.ok(p.volume > 0);

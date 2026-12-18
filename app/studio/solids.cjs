@@ -2,6 +2,14 @@ const { parameters, designs, fitOptions } = require("./designs.cjs");
 const { contours } = require("d3-contour");
 const { creativeSolid } = require("./creative-solids.cjs");
 const { fieldKit, fieldKitSamples } = require("./engineered-solids.cjs");
+const {
+  cacheDesigns,
+  cacheParts,
+  cacheSamples,
+} = require("./cache-designs.cjs");
+const { gymDesigns, gymParts } = require("./gym-designs.cjs");
+const { palParts } = require("./pal-figure.cjs");
+const { arcanistParts } = require("./arcanist.cjs");
 
 const baseHeight = 16;
 const tabDepth = 13;
@@ -21,6 +29,12 @@ function tooling(kernel) {
     M.cube([w, d, h]).translate(x - w / 2, y - d / 2, z);
   const from = (cross, h, z = 0) => cross.extrude(h).translate(0, 0, z);
   const parts = [];
+  const paints = new Map();
+  const paint = (shape, color) => {
+    const surface = shape.asOriginal();
+    paints.set(surface.originalID(), color);
+    return surface;
+  };
   const highlights = new Set();
   const accent = (shape) => {
     const a = shape.asOriginal();
@@ -80,6 +94,8 @@ function tooling(kernel) {
     box,
     from,
     parts,
+    paints,
+    paint,
     highlights,
     accent,
     union,
@@ -125,8 +141,10 @@ function createParts(
   motif = "classic",
   outline,
   detail,
+  tones = {},
 ) {
   const tools = tooling(kernel);
+  tools.tones = tones;
   const {
     M,
     C,
@@ -168,7 +186,15 @@ function createParts(
     t = p.thickness,
     w = p.wall;
   const count = motif === "radial" ? 32 : motif === "minimal" ? 8 : 16;
-  if (kind === "figurine") {
+  if (kind === "arcanist") {
+    arcanistParts(tools, p);
+  } else if (kind === "pal") {
+    palParts(tools, kind, p, emblem, motif);
+  } else if (Object.hasOwn(cacheDesigns, kind)) {
+    cacheParts(tools, kind, p, emblem, motif);
+  } else if (Object.hasOwn(gymDesigns, kind)) {
+    gymParts(tools, kind, p, emblem, motif);
+  } else if (kind === "figurine") {
     const { gameSolid } = require("./game-solid.cjs");
     const ink = detail ? section(markContours(detail).loops) : null;
     put("character-standee", gameSolid(tools, p, mark, ink));
@@ -377,7 +403,7 @@ function createParts(
       ),
     );
   }
-  return { parts, highlights, values: p };
+  return { parts, highlights, paints: tools.paints, values: p };
 }
 
 function createFitParts(kernel, kind, input) {
@@ -398,6 +424,10 @@ function createFitParts(kernel, kind, input) {
     socket,
     numerals,
   } = tools;
+  if (Object.hasOwn(cacheDesigns, kind)) {
+    cacheSamples(tools, values, gaps, gapText);
+    return { parts, highlights, values, gaps };
+  }
   if (kind === "fieldkit") {
     fieldKitSamples(tools, values, gaps, gapText);
     return { parts, highlights, values, gaps };

@@ -32,6 +32,8 @@ import { Stage } from "./Stage";
 import { FitTest } from "./Fit";
 import { PhoneFit } from "./PhoneFit";
 import { GameArtwork } from "./GameArtwork";
+import { PrintCatalog, FigureMatch } from "./PrintCatalog";
+import { catalog, catalogModel, sizes } from "../../app/studio/catalog.mjs";
 import { GuidedPlan, startPlan } from "./GuidedPlan";
 import { Workflow } from "lucide-react";
 import { OutlineEditor } from "./OutlineEditor";
@@ -107,6 +109,7 @@ function Measurements({
   setGuide,
   previewFit,
   editOutline,
+  figure,
 }) {
   return (
     <section className="studio-section">
@@ -125,12 +128,54 @@ function Measurements({
           ))}
         </select>
       </label>
+      {catalog[concept.kind] && (
+        <>
+          <div className="print-sizes" role="group" aria-label="Size presets">
+            {sizes.map((size) => {
+              const entry = catalog[concept.kind];
+              const keys = Object.keys(entry.small);
+              const { values } = catalogModel(spec.designs, concept.kind, size);
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={keys.every(
+                    (key) => concept.values[key] === values[key],
+                  )}
+                  onClick={() =>
+                    change({
+                      values: {
+                        ...concept.values,
+                        ...Object.fromEntries(keys.map((k) => [k, values[k]])),
+                      },
+                    })
+                  }
+                >
+                  <strong>{size}</strong>
+                </button>
+              );
+            })}
+          </div>
+          {catalog[concept.kind].parts === 1 && (
+            <p className="studio-small">
+              {figure?.kind === concept.kind
+                ? "Palette sampled from your crop."
+                : "Using the sculpt’s original palette."}{" "}
+              The STL uses one material. The 3MF includes display colors for
+              reference.
+            </p>
+          )}
+          <p className="studio-small">
+            {fitNote(concept.kind, concept.values)}
+          </p>
+        </>
+      )}
       {["crest", "caddy"].includes(concept.kind) && (
         <button className="button" disabled={blocked} onClick={editOutline}>
           <Shapes size={15} /> Edit outline
         </button>
       )}
-      {["stand", "capsule", "fieldkit"].includes(concept.kind) && (
+      {Object.hasOwn(spec.fits, concept.kind) && (
         <FitTest kind={concept.kind} onBuild={previewFit} />
       )}
       {concept.kind === "stand" && (
@@ -188,9 +233,19 @@ function Measurements({
           </label>
         ),
       )}
-      {["token", "capsule", "fieldkit", "crest", "caddy"].includes(
-        concept.kind,
-      ) && (
+      {[
+        "token",
+        "capsule",
+        "fieldkit",
+        "crest",
+        "caddy",
+        "counter",
+        "wraps",
+        "screwcache",
+        "rockcache",
+        "stumpcache",
+        "pal",
+      ].includes(concept.kind) && (
         <label>
           Edge detail
           <select
@@ -282,6 +337,7 @@ function Workbench({
   const [brief, setBrief] = useState(
     () =>
       draft?.brief ??
+      p.starter?.reason ??
       initialBrief(
         p,
         p.domain,
@@ -294,7 +350,9 @@ function Workbench({
   const [edited, setEdited] = useState(draft?.edited ?? false),
     [tab, setTab] = useState("Design");
   const [concepts, setConcepts] = useState(
-      () => draft?.concepts ?? localPair(options, p, p.domain),
+      () =>
+        draft?.concepts ??
+        (p.starter ? [p.starter] : localPair(options, p, p.domain)),
     ),
     [index, setIndex] = useState(draft?.index ?? 0);
   const [answer, setAnswer] = useState(draft?.answer ?? null),
@@ -363,6 +421,13 @@ function Workbench({
     model?.kind === "stand" && phone.mode !== "off" && guide.valid;
   const canBuild = !!traced && !traced.error;
   const gameSource = !!(p.gameArt || candidate?.cropped || domain === "games");
+  const matchedFigure = traced?.figure;
+  const opening = useRef(!!p.starter && !draft);
+  useEffect(() => {
+    if (!opening.current || !canBuild || locked) return;
+    opening.current = false;
+    run("Building print", () => build([p.starter]));
+  }, [canBuild, locked]);
   const currentPlan =
     plan &&
     plan.signature === signature &&
@@ -532,6 +597,40 @@ function Workbench({
     setGallery([]);
     if (clearError) report("");
   }
+  function rememberCollection() {
+    if (!back)
+      setBack({
+        plan,
+        concepts,
+        index,
+        phone,
+        selection,
+        extra,
+        domain,
+        threshold,
+        inverted,
+        brief,
+        edited,
+        answer,
+        reviews,
+        samples,
+        sculpt,
+        tab,
+      });
+  }
+  function printDesign(kind, size) {
+    return confirmExit(() =>
+      run("Building print", async () => {
+        const next = catalogModel(options.designs, kind, size);
+        if (selection === "custom") next.mark = custom;
+        if (!(await build([next]))) return;
+        rememberCollection();
+        setAnswer(null);
+        setPlan(null);
+        closePanel(false);
+      }),
+    );
+  }
   async function build(
     list,
     {
@@ -622,7 +721,10 @@ function Workbench({
       const spec = options.designs[c.kind];
       return {
         ...c,
-        reason: edited ? spec.title + " with the selected artwork." : c.reason,
+        reason: edited
+          ? catalog[c.kind]?.summary ||
+            spec.title + " with the selected artwork."
+          : c.reason,
         critique: fitNote(c.kind, c.values, list) || spec.note,
       };
     });
@@ -764,25 +866,7 @@ function Workbench({
               : undefined,
           });
         }
-        if (!back)
-          setBack({
-            plan,
-            concepts,
-            index,
-            phone,
-            selection,
-            extra,
-            domain,
-            threshold,
-            inverted,
-            brief,
-            edited,
-            answer,
-            reviews,
-            samples,
-            sculpt,
-            tab,
-          });
+        rememberCollection();
         setPlan(null);
         setAnswer(null);
         setIndex(0);
@@ -1075,6 +1159,10 @@ function Workbench({
             custom={custom}
             pickArt={pickArt}
             openArtwork={importGameArt}
+            openCatalog={() => {
+              report("");
+              setPanel("catalog");
+            }}
           />
         </fieldset>
         <section className="studio-center">
@@ -1153,17 +1241,28 @@ function Workbench({
             />
           ) : (
             <div className="studio-empty">
-              <div
-                className="studio-seal"
-                style={{ background: concept.color }}
-              >
-                {traced?.outline ? (
-                  <img src={traced.outline} alt="Emblem proof" />
-                ) : (
-                  <DraftingCompass size={62} />
-                )}
-              </div>
-              <h1>{concept.title}</h1>
+              {matchedFigure && !back && !inCollection ? (
+                <FigureMatch
+                  figure={matchedFigure}
+                  designs={options.designs}
+                  open={printDesign}
+                  blocked={locked || !canBuild}
+                />
+              ) : (
+                <>
+                  <div
+                    className="studio-seal"
+                    style={{ background: concept.color }}
+                  >
+                    {traced?.outline ? (
+                      <img src={traced.outline} alt="Emblem proof" />
+                    ) : (
+                      <DraftingCompass size={62} />
+                    )}
+                  </div>
+                  <h1>{concept.title}</h1>
+                </>
+              )}
               <p>
                 {concept.reason ||
                   (gameSource
@@ -1222,9 +1321,13 @@ function Workbench({
                         ? "Gauge and three labeled samples"
                         : sculpt
                           ? "GLB only · Unverified scale"
-                          : showPhone
-                            ? "Phone guide · Switch to Stand only to export"
-                            : "Closed edges checked · Confirm fit in a slicer"}
+                          : model.colorReference
+                            ? "STL · 3MF with display colors · GLB"
+                            : model.assembledGlb
+                              ? "Separate STLs · Print layout and assembled GLBs"
+                              : showPhone
+                                ? "Phone guide · Switch to Stand only to export"
+                                : "Closed edges checked · Confirm fit in a slicer"}
                     </small>
                   </div>
                   <div className="studio-export">
@@ -1281,7 +1384,7 @@ function Workbench({
               </p>
             )}
             {concept.critique && !sculpt && !samples && (
-              <details open>
+              <details open={!catalog[concept.kind]}>
                 <summary>Design review</summary>
                 <p>{concept.reason}</p>
                 <p>
@@ -1364,6 +1467,7 @@ function Workbench({
           {tab === "Dimensions" && !samples && (
             <Measurements
               spec={options}
+              figure={matchedFigure}
               concept={concept}
               colors={p.colors}
               change={change}
@@ -1426,6 +1530,7 @@ function Workbench({
               compare: "Compare revisions",
               explore: "Shape collection",
               plan: "Guided design",
+              catalog: "Print catalog",
             }[panel]
           }
           subtitle={
@@ -1438,6 +1543,8 @@ function Workbench({
               history: p.title + " · Local revisions for this app",
               compare: "Drag either model to inspect both from the same angle.",
               plan: p.title + " · Review three pairs before building",
+              catalog:
+                p.title + " · Open a working copy with the current artwork.",
               explore:
                 p.title +
                 " · Three directions, each with a promotional and a functional design",
@@ -1459,6 +1566,16 @@ function Workbench({
           error={error}
           stop={panel !== "save" ? cancel : null}
         >
+          {panel === "catalog" && (
+            <PrintCatalog
+              designs={options.designs}
+              domain={domain}
+              figure={matchedFigure}
+              busy={locked || !canBuild}
+              open={printDesign}
+              project
+            />
+          )}
           {panel === "plan" && (
             <GuidedPlan
               state={plan}
@@ -1627,6 +1744,7 @@ export function Studio({ onClose }) {
     [project, setProject] = useState(null),
     [options, setOptions] = useState(null);
   const [busy, setBusy] = useState(""),
+    [showCatalog, setShowCatalog] = useState(false),
     [artDialog, setArtDialog] = useState(null),
     [error, setError] = useState(""),
     [progress, setProgress] = useState(null);
@@ -1778,8 +1896,38 @@ export function Studio({ onClose }) {
             progress={progress}
             busy={busy}
             openArtwork={() => openArtwork()}
+            openCatalog={() => {
+              report("");
+              setShowCatalog(true);
+            }}
           />
         ))}
+      {showCatalog && options && (
+        <StudioPanel
+          title="Print catalog"
+          subtitle="Choose a design and starting size. Adjust every dimension in Studio."
+          size="catalog"
+          locked={!!busy}
+          status={busy}
+          error={error}
+          close={() => {
+            report("");
+            setShowCatalog(false);
+          }}
+        >
+          <PrintCatalog
+            designs={options.designs}
+            busy={!!busy}
+            open={(kind, size) =>
+              run("Opening print", async () => {
+                const next = await api.studioCatalog(kind, size);
+                setShowCatalog(false);
+                setProject(next);
+              })
+            }
+          />
+        </StudioPanel>
+      )}
       {artDialog && (
         <StudioPanel
           size="artwork"

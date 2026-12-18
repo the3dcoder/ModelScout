@@ -13,6 +13,7 @@ export function FitTest({
   const [choice, setChoice] = useState(null);
   const stand = kind === "stand";
   const kit = kind === "fieldkit";
+  const thread = kind.endsWith("cache");
   if (!model)
     return (
       <div className="studio-calibration">
@@ -25,9 +26,11 @@ export function FitTest({
             ? "tab and three angled sockets"
             : kit
               ? "tray gauge and three lids"
-              : "body gauge and three rings"}{" "}
+              : thread
+                ? "threaded plug and three sockets"
+                : "body gauge and three rings"}{" "}
           before printing the full{" "}
-          {stand ? "stand" : kit ? "field kit" : "capsule"}.
+          {stand ? "stand" : kit ? "field kit" : thread ? "cache" : "capsule"}.
         </p>
         <button className="button full" onClick={() => onBuild(false)}>
           Preview fit test
@@ -49,14 +52,19 @@ export function FitTest({
             ? "Stand socket test"
             : kit
               ? "Field kit lid test"
-              : "Capsule ring test"}
+              : thread
+                ? "Cache thread test"
+                : "Capsule ring test"}
         </h2>
         <p className="studio-small">
           {stand
             ? model.values.angle + "° from vertical · 13 mm engagement"
             : kit
               ? model.values.wall + " mm wall · 7 mm engagement"
-              : model.values.bore + " mm bore · 10 mm engagement"}
+              : model.values.bore +
+                (thread
+                  ? " mm bore · 5 mm pitch"
+                  : " mm bore · 10 mm engagement")}
         </p>
       </div>
       {model.reopened && (
@@ -138,8 +146,12 @@ export function FitTest({
             ? "Insert the tab into each numbered socket at its printed angle."
             : kit
               ? "Slide each labeled lid over the tray gauge until the rim seats."
-              : "Insert the narrow end of the gauge into each numbered ring until its flange touches the rim."}{" "}
-          Pick the snug fit that slides freely.
+              : thread
+                ? "Turn the plug clockwise into each numbered socket by hand. Back it out after seating."
+                : "Insert the narrow end of the gauge into each numbered ring until its flange touches the rim."}{" "}
+          {thread
+            ? "Choose the smallest clearance that turns freely without binding."
+            : "Pick the snug fit that slides freely."}
         </p>
       </div>
       <div

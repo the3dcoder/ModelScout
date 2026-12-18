@@ -1,6 +1,7 @@
 import { traceMark } from "./artwork";
 import { thumbnailRenderer } from "./Stage";
 import { designFields } from "./revision-tools";
+import { figureColors } from "../../app/studio/figure-colors.mjs";
 
 export function artworkKey(selection, threshold, inverted, mark, candidate) {
   return JSON.stringify([
@@ -116,6 +117,7 @@ export async function generate(
           outline: item.outline,
           color: item.color,
           art: art.mask,
+          tones: figureColors(item.kind, art),
           detail: item.kind === "figurine" ? art.detail : null,
           label:
             candidate?.path ||

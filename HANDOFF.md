@@ -1,5 +1,27 @@
 # Model Scout current handoff
 
+## 2026-12-18 — Printable collections and Studio transfer, 0.10.0
+
+`codex/studio-printed-collections` builds on `d526075`. Preserve this working
+standalone snapshot. The owner moved ongoing Project Studio development to
+LLM Brain Base on `codex/project-studio`. Continue library discovery, costing,
+inspection and organization here. Do not fork ongoing design changes into
+two products. Keep all prior exports, workspaces and revision data.
+
+The [catalog guide](docs/PROJECT_STUDIO.md) covers seven editable designs,
+three fit sets, profile color matching, assembled views and history import.
+Work spans `app/studio`, `app/preload.cjs`, `src/studio`, notices,
+package metadata, test runners and Studio tests. Artwork ranking and
+checkerboard recognition now handle wide wordmarks. PrusaSlicer flagged
+two lid engravings in early slices. Both were tapered and rechecked.
+
+[Windows checks](docs/VERIFICATION.md) passed with retained fixtures,
+including 161 core tests and both desktop runs. The working Windows
+application, distribution bundle, local models and proof are retained
+under the ignored 0.10.0 release folder. No production profile, transfer
+or paid service was used. Run physical fit and support trials before
+claiming print performance. Continue model refinements in Brain Base.
+
 ## 2026-12-18 — Guided design and functional models 0.9.0
 
 `codex/studio-engineering` builds on `245b8fb` in draft PR #6. This pass

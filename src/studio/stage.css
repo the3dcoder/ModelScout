@@ -22,6 +22,17 @@
   align-items: center;
   gap: 6px;
 }
+.studio-stage .stage-assembly {
+  border: 1px solid #b0c6ca;
+  background: white;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  color: #165f65;
+}
+.studio-stage .stage-assembly:hover {
+  background: #e0f2ef;
+}
 .studio-stage .stage-actions {
   gap: 3px;
   padding: 4px;

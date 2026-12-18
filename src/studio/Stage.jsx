@@ -39,6 +39,9 @@ const directions = {
   Top: [0, 1, 0.000001],
 };
 function defaultDirection(kind) {
+  if (kind === "arcanist" || kind === "pal") return [1.95, 1.15, 6];
+  if (kind === "counter") return [0.3, 6, 2.6];
+  if (kind === "wraps") return [2, 5.2, 4.4];
   if (kind === "stand") return [3.9, 2.9, 4.3];
   if (kind.endsWith("-fit")) return [0, 5.5, 1.8];
   if (kind === "figurine") return [1.6, 1.5, 5];
@@ -133,16 +136,17 @@ function addPhone(group, guide, slot) {
   device.add(glass);
   cradle.add(device);
 }
-async function prepareScene(model, guide) {
+async function prepareScene(model, guide, assembled = false) {
   const manager = new T.LoadingManager();
   manager.setURLModifier((url) => {
     if (url.startsWith("blob:") || url.startsWith("data:")) return url;
     throw new Error("External textures are blocked.");
   });
+  const buffer = assembled ? model.assembledGlb : model.glb;
   const { scene: group } = await new GLTFLoader(manager).parseAsync(
-    model.glb.buffer.slice(
-      model.glb.byteOffset,
-      model.glb.byteOffset + model.glb.byteLength,
+    buffer.buffer.slice(
+      buffer.byteOffset,
+      buffer.byteOffset + buffer.byteLength,
     ),
     "",
   );
@@ -221,6 +225,8 @@ export const Stage = forwardRef(function Stage(
   const [message, setMessage] = useState("Opening preview…");
   const [active, setActive] = useState("Reset");
   const [dimensions, setDimensions] = useState("");
+  const [assemblyId, setAssemblyId] = useState(null);
+  const assembled = !!model.assembledGlb && assemblyId === model.id;
   useImperativeHandle(
     ref,
     () => ({
@@ -268,7 +274,7 @@ export const Stage = forwardRef(function Stage(
     ready?.(null);
     setMessage("Opening preview…");
     (async () => {
-      const built = await prepareScene(model, guide);
+      const built = await prepareScene(model, guide, assembled);
       if (closed || host.current !== container || !container.isConnected) {
         clear(built.scene);
         return;
@@ -374,7 +380,7 @@ export const Stage = forwardRef(function Stage(
       renderer?.domElement.remove();
     }
     return dispose;
-  }, [model.id, guide, link]);
+  }, [model.id, guide, link, assembled]);
   function moveFocus(e) {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -408,14 +414,26 @@ export const Stage = forwardRef(function Stage(
               <Ruler size={15} />
               {guide
                 ? "Stand only · "
-                : model.parts?.length > 1 && model.kind !== "stand"
-                  ? "Layout · "
-                  : ""}
+                : assembled
+                  ? "Assembled · "
+                  : model.parts?.length > 1 && model.kind !== "stand"
+                    ? "Layout · "
+                    : ""}
               {dimensions}
             </span>
-            <span className="stage-gesture">
-              <Move3D size={15} /> Drag to rotate · Scroll to zoom
-            </span>
+            {model.assembledGlb ? (
+              <button
+                className="stage-assembly"
+                aria-pressed={assembled}
+                onClick={() => setAssemblyId(assembled ? null : model.id)}
+              >
+                {assembled ? "Print layout" : "Show assembled"}
+              </button>
+            ) : (
+              <span className="stage-gesture">
+                <Move3D size={15} /> Drag to rotate · Scroll to zoom
+              </span>
+            )}
           </div>
           <div
             className="stage-actions"

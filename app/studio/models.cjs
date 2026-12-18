@@ -4,9 +4,11 @@ const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const { rejectLinks, inside, hashFile } = require("../files.cjs");
 const { readBounded } = require("./project.cjs");
+const { validateTones } = require("./figure-colors.mjs");
 const {
   parameters,
   designs,
+  fits,
   fitOptions,
   normalizeOutline,
 } = require("./designs.cjs");
@@ -56,7 +58,7 @@ async function readFitTest(file, kind, signal) {
   }
   if (
     data?.version !== 1 ||
-    !["stand-fit", "capsule-fit", "fieldkit-fit"].includes(data.kind)
+    !Object.keys(fits).some((family) => data.kind === family + "-fit")
   )
     throw new Error("Select a fit test design.json from Model Scout.");
   if (data.kind !== kind + "-fit")
@@ -82,7 +84,7 @@ async function readFitTest(file, kind, signal) {
   const gaps = fitOptions(kind, values);
   if (
     calibration?.family !== kind ||
-    calibration.measurement !== (kind === "capsule" ? "radial" : "per side") ||
+    calibration.measurement !== fits[kind] ||
     !Array.isArray(calibration.clearancesMm) ||
     calibration.clearancesMm.length !== gaps.length ||
     !gaps.every((gap, i) => calibration.clearancesMm[i] === gap)
@@ -108,11 +110,12 @@ function buildModel(input, signal = new AbortController().signal) {
   )
     throw new Error("Check the artwork detail mask.");
   const fit = input.fit === true;
-  if (fit && !["stand", "capsule", "fieldkit"].includes(kind))
+  if (fit && !Object.hasOwn(fits, kind))
     throw new Error(
-      "Choose the workout stand, capsule or field kit to build a fit test.",
+      "Choose a threaded cache, workout stand, capsule or field kit to build a fit test.",
     );
   const values = parameters(kind, input.values);
+  const tones = validateTones(kind, input.tones);
   let outline;
   if (input.outline != null) {
     if (!["crest", "caddy"].includes(kind))
@@ -138,6 +141,7 @@ function buildModel(input, signal = new AbortController().signal) {
         outline,
         art,
         detail,
+        tones,
         modulePath: physical(require.resolve("manifold-3d/manifold.js")),
         three: physical(path.dirname(path.dirname(require.resolve("three")))),
       },
@@ -232,7 +236,11 @@ async function saveSet(parent, plan, preview) {
   try {
     const { parts, glb, values } = plan.model;
     for (const part of parts) await save(part.name + ".stl", part.buffer);
+    if (plan.model.printPackage)
+      await save(parts[0].name + ".model.3mf", plan.model.printPackage);
     await save(plan.kind + ".glb", glb);
+    if (plan.model.assembledGlb)
+      await save(plan.kind + "-assembled.glb", plan.model.assembledGlb);
     if (png) await save("preview.png", png);
     const { angle, ...measurementsMm } = values || {};
     const receipt = {

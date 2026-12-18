@@ -1,8 +1,10 @@
 # Model Scout
 
-A Windows workbench for designing printable objects from software projects and organizing models, printing files and game asset libraries.
+A Windows workbench for organizing 3D models, printing files and game asset libraries.
 
 Search folders or drives, browse a cached gallery, keep multi-part projects together, and review exactly what will be copied or moved. Model Scout also includes filament and resin cost profiles and basic STL inspection and editing.
+
+Version 0.10.0 retains [Project studio](docs/PROJECT_STUDIO.md) with seven editable designs, fit tests and local revision history. The organizer works independently. Ongoing model design work continues in LLM Brain Base.
 
 ## Run it
 

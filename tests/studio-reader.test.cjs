@@ -341,6 +341,24 @@ test("the shared image index bounds path count and total UTF-8 bytes independent
   }
 });
 
+test("a project wordmark outranks a pack of UI icons, logout buttons and prototype logos", () => {
+  const files = [
+    ["Resources/pulselogoblack.png", "brand"],
+    ["Resources/pulselogowhite.png", "brand"],
+    ["Resources/logotest5.png", "prototype"],
+    ["Resources/BlkLogoutWF095.png", "button"],
+    ...Array.from({ length: 35 }, (_, i) => [
+      "Resources/BlkIconsWF" + i + ".png",
+      "UI",
+    ]),
+  ];
+  for (const list of [files, [...files].reverse()]) {
+    const { candidates } = gather(list);
+    assert.equal(candidates[0].path, "Resources/pulselogoblack.png");
+    assert.equal(candidates[1].path, "Resources/pulselogowhite.png");
+  }
+});
+
 test("ordinary folders retain one inferred application when no manifest is present", () => {
   const r = gather([
     ["docs/README.md", "# Willow Lane\nA geocache logbook"],

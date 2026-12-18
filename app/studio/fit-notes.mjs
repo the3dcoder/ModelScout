@@ -41,6 +41,23 @@ function tokenNote(diameter, all) {
 export function fitNote(kind, v, all = []) {
   if (!v || typeof v !== "object") return "";
   switch (kind) {
+    case "arcanist":
+      if (!measured(v.height, v.brim, v.sweep)) return "";
+      return `At ${v.height} mm tall, check supports under the ${v.brim} mm brim overhang and axe. Preview fine edges at the chosen layer height.`;
+    case "pal":
+      if (!measured(v.height, v.finReach, v.band)) return "";
+      return `The fins extend ${v.finReach} mm on each side. Inspect supports beneath the fins, tail and ${v.band} mm band. Check that both spectacle rims slice clearly.`;
+    case "counter":
+      if (!measured(v.diameter, v.gap)) return "";
+      return `Test the ${v.gap} mm radial clearance at both posts and stops. The ${v.diameter} mm dials must lift 3 mm and seat at each number.`;
+    case "wraps":
+      if (!measured(v.wrapWidth, v.rollDiameter, v.slot, v.gap)) return "";
+      return `Allow room for a ${v.wrapWidth} mm cloth and a ${v.rollDiameter} mm roll. Check the ${v.slot} mm slot against the folded end and test the ${v.gap} mm radial gap.`;
+    case "screwcache":
+    case "rockcache":
+    case "stumpcache":
+      if (!measured(v.bore, v.depth, v.gap)) return "";
+      return `Clear chamber Ø${v.bore} × ${v.depth} mm (about ${Math.round((Math.PI * v.bore ** 2 * v.depth) / 4000)} mL). Test the ${v.gap} mm radial gap before printing. Leave room for a separate watertight sleeve.`;
     case "token":
       return tokenNote(v.diameter, all);
     case "figurine":

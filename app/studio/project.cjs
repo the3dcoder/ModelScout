@@ -325,6 +325,11 @@ function addText(s, name, text, doc) {
 const gameSubject =
   /(?:^|[\/_. -])(?:heroes|hero|avatars?|pals?|pets?|characters?|monsters?|creatures?|boss(?:es)?|items?|weapons?|sprites?|outfits?)(?=[\/_. -]|$)/i;
 function imageRank(name) {
+  const file = name.split("/").at(-1);
+  const wordmark =
+    /(?:logo|wordmark|brandmark)[-_ ]?(?:black|white|mono(?:chrome)?|light|dark|fullcolor)?\./i.test(
+      file,
+    );
   const strong =
     /(?:^|\/)(?:appicon(?:fg)?|favicon|icon|logo|ic_launcher(?:_foreground)?)(?:1024)?\./i.test(
       name,
@@ -337,9 +342,9 @@ function imageRank(name) {
       name,
     );
   return (
-    (strong ? 50 : 0) +
+    (strong ? 50 : wordmark ? 40 : 0) +
     (gameSubject.test(name) ? 32 : 0) +
-    (/logo|icon|launcher|brand|wordmark/i.test(name) ? 25 : 0) +
+    (/logo(?!ut)|icon|launcher|brand|wordmark/i.test(file) ? 25 : 0) +
     (platform ? 14 : 0) +
     (/square|foreground|appiconfg|mark/i.test(name) ? 8 : 0) +
     (/\.png$/i.test(name) ? 5 : /\.svg$/i.test(name) ? 4 : 0) -
