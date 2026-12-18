@@ -1,5 +1,9 @@
 # Parallel development prompts
 
+These five sessions were integrated for 0.7.0. See [verification](VERIFICATION.md)
+for the checks and [the backlog](ROADMAP.md) for the remaining owner trials.
+The prompts below record the original division of work.
+
 Use one prompt per session in a separate checkout of the same reviewed commit.
 Keep work on separate branches. Give the integration session ownership of
 shared files, package versions, test registration and the canonical handoff.

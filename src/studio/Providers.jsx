@@ -6,8 +6,57 @@ import {
   Box,
   Search,
   ScanEye,
+  ExternalLink,
 } from "lucide-react";
 const api = window.scout;
+
+function Research({ answer, project, run }) {
+  const source = (url, label, key) => (
+    <button
+      type="button"
+      className="studio-citation"
+      key={key}
+      title={url}
+      aria-label={"Open reference in browser · " + url}
+      onClick={() =>
+        run("Opening reference", () => api.studioReference(project.id, url))
+      }
+    >
+      {label}
+      <ExternalLink size={12} />
+    </button>
+  );
+  const used = new Set(answer.researchSegments?.map((part) => part.url));
+  return (
+    <div className="studio-research">
+      <p>{answer.summary}</p>
+      <details>
+        <summary>
+          <Search size={13} /> References · {answer.sources.length}
+        </summary>
+        <p>
+          {answer.provider} {answer.model}
+        </p>
+        <p className="studio-research-copy">
+          {answer.researchSegments?.length
+            ? answer.researchSegments.map((part, i) =>
+                part.url ? source(part.url, part.text, i) : part.text,
+              )
+            : answer.research || "Web research was off."}
+        </p>
+        {!!answer.research && (
+          <p>
+            Check each reference before relying on it. Links open in your
+            browser.
+          </p>
+        )}
+        {answer.sources
+          .filter((url) => !used.has(url))
+          .map((url) => source(url, url, url))}
+      </details>
+    </div>
+  );
+}
 
 function Key({ provider, configured, run, configure }) {
   const [key, setKey] = useState("");
@@ -55,14 +104,15 @@ export function Designer({
   edit,
   accept,
   answer,
+  service,
+  setService,
   blocked,
   review,
+  captureReview,
+  canCapture,
   updateReview,
 }) {
-  const [provider, setProvider] = useState("codex"),
-    [model, setModel] = useState(""),
-    [search, setSearch] = useState(true),
-    [attach, setAttach] = useState(true);
+  const { provider, model, search, attach } = service;
   const codex = provider === "codex";
   return (
     <section className="studio-section">
@@ -72,10 +122,9 @@ export function Designer({
         <select
           aria-label="Design service"
           value={provider}
-          onChange={(e) => {
-            setProvider(e.target.value);
-            setModel("");
-          }}
+          onChange={(e) =>
+            setService({ ...service, provider: e.target.value, model: "" })
+          }
         >
           <option value="codex">ChatGPT via Codex</option>
           <option value="openai">OpenAI API</option>
@@ -103,12 +152,24 @@ export function Designer({
           <input
             value={model}
             placeholder={options.models[provider] || "Codex default"}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => setService({ ...service, model: e.target.value })}
           />
         </label>
       </details>
       {review ? (
         <div className="render-review">
+          <label>
+            Capture layout
+            <select
+              aria-label="Capture layout"
+              value={review.layout}
+              disabled={!canCapture}
+              onChange={(e) => captureReview(e.target.value, review.brief)}
+            >
+              <option value="single">Current view</option>
+              <option value="sheet">Front, side, rear and top</option>
+            </select>
+          </label>
           <img src={review.image} alt="Render to send" />
           <label>
             Review question
@@ -175,7 +236,9 @@ export function Designer({
             <input
               type="checkbox"
               checked={search}
-              onChange={(e) => setSearch(e.target.checked)}
+              onChange={(e) =>
+                setService({ ...service, search: e.target.checked })
+              }
             />
             Research public references first
           </label>
@@ -183,7 +246,9 @@ export function Designer({
             <input
               type="checkbox"
               checked={attach}
-              onChange={(e) => setAttach(e.target.checked)}
+              onChange={(e) =>
+                setService({ ...service, attach: e.target.checked })
+              }
             />
             Include selected artwork
           </label>
@@ -228,27 +293,7 @@ export function Designer({
             <Sparkles size={16} />
             Send & generate models
           </button>
-          {answer && (
-            <div className="studio-research">
-              <p>{answer.summary}</p>
-              <details>
-                <summary>
-                  <Search size={13} /> Design research · {answer.sources.length}{" "}
-                  sources
-                </summary>
-                <p>
-                  {answer.provider} {answer.model}
-                </p>
-                <p>{answer.research || "Web research was off."}</p>
-                {!!answer.research && (
-                  <p>Check the provider’s references before relying on them.</p>
-                )}
-                {answer.sources.map((url) => (
-                  <p key={url}>{url}</p>
-                ))}
-              </details>
-            </div>
-          )}
+          {answer && <Research answer={answer} project={project} run={run} />}
         </>
       )}
     </section>
@@ -263,8 +308,11 @@ export function Sculpt({
   prompt,
   setPrompt,
   task,
+  keep,
   setTask,
   load,
+  uncertain,
+  setUncertain,
 }) {
   const [id, setId] = useState(task?.id || "");
   const [review, setReview] = useState(false);
@@ -272,15 +320,24 @@ export function Sculpt({
   const busy = task && ["PENDING", "IN_PROGRESS"].includes(task.status);
   const submit = (job) =>
     run(job.id ? "Checking sculpture" : "Submitting sculpture", async () => {
-      const result = await api.studioSculpt({
-        ...job,
-        project: project.id,
-        reviewed: review,
-      });
-      setTask(result);
-      setId(result.id);
+      const reviewed = review;
       setAgain(false);
       setReview(false);
+      let result;
+      try {
+        result = await api.studioSculpt({
+          ...job,
+          project: project.id,
+          reviewed,
+        });
+      } catch (error) {
+        if (!job.id && error.message.includes("Meshy submission unconfirmed."))
+          setUncertain(true);
+        throw error;
+      }
+      setUncertain(false);
+      setTask(result);
+      setId(result.id);
     });
   return (
     <section className="studio-section">
@@ -312,7 +369,13 @@ export function Sculpt({
         Only the prompt goes to Meshy. This uses Meshy 7.5 with texture
         generation and costs provider credits.
       </p>
-      {task && !busy && (
+      {uncertain && (
+        <p className="studio-warning" role="alert">
+          A task may already be running. Check your Meshy dashboard first. Paste
+          its ID below to resume without starting another task.
+        </p>
+      )}
+      {(task || uncertain) && !busy && (
         <label className="studio-check">
           <input
             type="checkbox"
@@ -337,7 +400,7 @@ export function Sculpt({
           !options.configured.meshy ||
           !prompt.trim() ||
           busy ||
-          (!!task && !again)
+          ((!!task || uncertain) && !again)
         }
         onClick={() => submit({ prompt })}
       >
@@ -367,6 +430,7 @@ export function Sculpt({
             {task.status} · {task.progress}%
           </strong>
           <progress max={100} value={task.progress} />
+          {task.notice && <p className="studio-warning">{task.notice}</p>}
           <p>
             Save this ID to resume after closing the studio. Closing does not
             stop a submitted job.
@@ -377,7 +441,7 @@ export function Sculpt({
               className="button full"
               onClick={() =>
                 run("Opening sculpture", async () =>
-                  load(await api.studioDownload(task.id)),
+                  load(await api.studioDownload(task.id, keep)),
                 )
               }
             >

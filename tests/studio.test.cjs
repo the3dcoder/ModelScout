@@ -264,6 +264,17 @@ test("reviewed exports keep verified sets separate and never write into the sele
   const first = await saveSet(root, plan, png),
     second = await saveSet(root, plan, png);
   assert.notEqual(first.directory, second.directory);
+  assert.match(
+    path.basename(first.directory),
+    /^Trail-Loom-capsule-\d{4}-\d{2}-\d{2}-[a-f0-9]{10}$/,
+  );
+  const named = await saveSet(
+    root,
+    { ...plan, description: { project: "../../C:\\沿途:Trail*?|. /logo" } },
+    png,
+  );
+  assert.equal(path.dirname(named.directory), root);
+  assert.match(path.basename(named.directory), /^C-沿途-Trail-logo-capsule-/);
   for (const file of first.files)
     assert.equal(
       await hashFile(path.join(first.directory, file.name)),

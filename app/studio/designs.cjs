@@ -137,4 +137,21 @@ function parameters(kind, input = {}) {
   }
   return values;
 }
-module.exports = { designs, pairs, parameters };
+
+function fitOptions(kind, input) {
+  if (kind !== "stand" && kind !== "capsule")
+    throw new Error("Fit samples are available for the stand and capsule.");
+  const { min, max } = designs[kind].fields.gap;
+  // Use integer micrometres so even a custom three-decimal gap stays exact.
+  const current = Math.round(parameters(kind, input).gap * 1000);
+  const step = kind === "stand" ? 50 : 100;
+  const start =
+    current - step < min * 1000
+      ? current
+      : current + step > max * 1000
+        ? current - 2 * step
+        : current - step;
+  return [0, 1, 2].map((i) => (start + i * step) / 1000);
+}
+
+module.exports = { designs, pairs, parameters, fitOptions };

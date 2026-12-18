@@ -36,7 +36,11 @@ const path = require("node:path");
     page.setDefaultTimeout(15000);
     // Replace every external service before opening the studio. No key, sign-in or network is needed.
     await app.evaluate(
-      ({ dialog }, { source, fitness, out, collection, artwork }) => {
+      ({ dialog, shell }, { source, fitness, out, collection, artwork }) => {
+        global.references = [];
+        shell.openExternal = async (url) => {
+          global.references.push(url);
+        };
         const projects = [source, fitness];
         dialog.showOpenDialog = async (_win, options) => ({
           canceled: false,
@@ -63,6 +67,16 @@ const path = require("node:path");
                       text: data.tools
                         ? "Research summary with a trail theme."
                         : JSON.stringify(collection),
+                      annotations: data.tools
+                        ? [
+                            {
+                              type: "url_citation",
+                              url: "https://example.org/trail",
+                              start_index: 0,
+                              end_index: 16,
+                            },
+                          ]
+                        : [],
                     },
                   ],
                 },
@@ -173,6 +187,16 @@ const path = require("node:path");
     await generate.click();
     await studio.getByRole("button", { name: /Ridgeline badge/ }).waitFor();
     await waitForPreview("token");
+    await button("Design").click();
+    await studio.getByText("References · 1").click();
+    assert.deepEqual(await app.evaluate(() => global.references), []);
+    await button(
+      "Open reference in browser · https://example.org/trail",
+    ).click();
+    assert.deepEqual(await app.evaluate(() => global.references), [
+      "https://example.org/trail",
+    ]);
+    await button("Dimensions").click();
     await label("Emblem").selectOption("custom");
     await button("Update 3D preview").click();
     await waitForPreview("token");

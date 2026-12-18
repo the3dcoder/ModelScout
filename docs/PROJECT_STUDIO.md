@@ -16,6 +16,19 @@ theme colors and artwork. It uses local patterns to propose the app type and
 possible features. Check those suggestions in the editable brief. A match for
 a feature in documentation may describe a plan.
 
+When **Application** appears, check the app name and its folder. A companion
+watch app can have different artwork and features from its phone app. Switching
+uses the existing scan. **View evidence** separates project totals from the
+selected app and shows which files guided the choice. Detection is a suggestion.
+Open a specific local subfolder if a project layout is ambiguous. The shortlist
+shows up to 32 apps. The reader tracks up to 4,096 manifest markers and 16,384
+directories with evidence, and holds up to 48 artwork candidates across apps.
+
+Switch away and back to recover a brief, dimensions, artwork selections and
+phone measurements. Choose **Build local previews** or **Update 3D preview**
+to rebuild before export. A saved task ID needs **Check task** again. Closing
+the studio or choosing **Change project** ends these in-memory drafts.
+
 The GitHub reader stops at 250,000 entries or 2 GiB of expanded content.
 The analysis budget is 512 MiB with limits of 2 MiB per text file and 4 MiB
 per image. Unsupported formats are counted. The reader skips links, common
@@ -40,7 +53,9 @@ Choose a concept above the viewport. **Dimensions** lets you change the model
 family, measurements, base color and supported edge details. Click **Update 3D
 preview** after changing them. The previous geometry is hidden while edits
 are pending. Rotate by dragging, zoom with the wheel and use the camera
-controls to look down or return to the initial view.
+controls to inspect the front, side, rear or top. On the workout stand, use
+the angle control to look straight at the phone plane at the selected tilt.
+Use the parts list for individual print dimensions.
 
 | Project type | Promotional | Functional |
 | --- | --- | --- |
@@ -67,12 +82,50 @@ checks the document and constructs local solids. It never executes provider
 code. A service can still return an unusable result. Check the error and your
 brief before deciding whether to make another paid request.
 
-**Review render** captures the visible angle. Inspect the PNG and edit the
-question before choosing **Send render for review**. This is one separate
-request with web search off. Feedback refers to that image. It cannot
+In **Design**, expand **References** after a research pass. A warning appears
+if a service returns research without usable citations. Each link opens in
+your browser only when clicked. Check the destination and the cited claim.
+If a service refuses, cuts off output or reports an account limit, review the
+message before trying again. The studio never retries a paid submission for you.
+
+**Review render** captures the visible angle. Use **Capture layout** to
+compare the front, side, rear and top in one PNG. Switching layouts recaptures
+the image and keeps the question. Inspect the PNG and edit the question before
+choosing **Send render for review**. This is one separate request with web
+search off. Feedback refers to that image. It cannot
 measure hidden surfaces or establish physical stability.
 
 ## Check fit before printing
+
+Select the stand or capsule, then **Dimensions** and **Preview fit test**.
+Start with the same dimensions, material, orientation and slicer settings you
+plan to use for the finished part. Expand **Print setup** to enter optional
+printer, material and settings notes. **Export set** creates four STL files plus
+a GLB, PNG and receipt. The notes go into the test receipt. Print the gauge
+and all three mates together.
+
+- The stand gauge shows the angle. Each socket shows clearance in millimetres
+  per side. Fit the tab at that angle through its 13 mm engagement. The test
+  uses one tab. Check the two-tab alignment on the full print.
+- The capsule gauge has a flange. Insert its narrow end into each labeled
+  ring until the flange seats on the rim. The numbers show radial clearance
+  over 10 mm of engagement. The thin test walls can flex differently from
+  the final body and cap.
+
+Choose the number that slides freely with the least play, then **Apply to full
+model**. The preview rebuilds locally. The other dimensions stay the same.
+**Back to full model** leaves the clearance unchanged. Stand samples are spaced by
+0.05 mm and capsule samples by 0.10 mm. Near a limit, samples shift to the
+available side of the current value.
+
+After closing the studio, open a project, choose **Dimensions**, select the
+matching model family and use **Open fit test**. Choose the test set's
+`design.json` (up to 64 KiB). Check the saved measurements, notes and labels.
+The studio checks the range and recomputes the clearance list locally. It
+does not load external geometry or authenticate the origin of that file.
+**Apply to full model** restores the saved measurements with the winning
+clearance and uses your current project's artwork, motif and color.
+**Back to full model** keeps your current dimensions.
 
 **Workout phone stand** uses a wide base with pairs of angled sockets.
 The removable cradle has two tabs, a split front lip and a centered charging
@@ -97,7 +150,10 @@ text-to-3D request with texture generation. Save the ID before changing
 projects or closing the window. Paste an ID and choose **Check task** to
 resume without paying for another submission. Closing the window leaves
 submitted jobs running. If a submission times out, check the Meshy dashboard
-before retrying.
+before retrying. An unconfirmed submission clears the prompt approval.
+Use the existing ID to check progress. Choose **Start a separate paid task**
+only if you intend to use more credits. A task with an unfamiliar status can
+be checked again by ID.
 
 Once the task succeeds, choose **Preview sculpture**. The viewer accepts
 embedded GLB geometry and textures up to 96 MiB from the Meshy asset host.
@@ -108,8 +164,10 @@ for dimensioned parts.
 ## Export
 
 Choose **Export set** for each selected model and pick a parent folder outside
-the local source project. Each export creates a new directory and verifies
-written bytes with SHA-256. The PNG captures the current view. The color GLB
+the local source project. Each export creates a separate directory named for
+the app, model family, local date and a short unique ID. For example, look
+for `Pulse-Steps-stand-fit-2026-12-18-9a14c772fa` after a stand test. The app
+checks written bytes with SHA-256. The PNG captures the current view. The color GLB
 uses metres, the individual local STLs use millimetres, and `design.json`
 records dimensions, part statistics, provenance and file hashes. An interrupted
 export can leave a partial directory. Check the reported location before retrying.

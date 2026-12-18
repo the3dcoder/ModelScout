@@ -9,6 +9,8 @@ for (const file of [
   "reliability-app",
   "game-assets-app",
   "studio-app",
+  "studio-workbench-app",
+  "studio-camera",
 ]) {
   const result = spawnSync(process.execPath, [`tests/${file}.test.cjs`], {
     stdio: "inherit",

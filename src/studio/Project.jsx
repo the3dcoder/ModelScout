@@ -10,6 +10,18 @@ import {
 } from "lucide-react";
 
 const api = window.scout;
+const quantity = (value, unit) =>
+  value.toLocaleString() + " " + unit + (value === 1 ? "" : "s");
+function EvidenceCounts({ counts, scope }) {
+  return (
+    <p>
+      {scope} · {quantity(counts.documents, "document")},{" "}
+      {quantity(counts.code, "source or config file")},{" "}
+      {quantity(counts.visuals, "image")}
+      {counts.other ? ", " + quantity(counts.other, "other file") : ""}.
+    </p>
+  );
+}
 export function Start({ run, load, progress, busy }) {
   const [repos, setRepos] = useState(null),
     [name, setName] = useState("");
@@ -184,6 +196,7 @@ export function Evidence({
   setThreshold,
   custom,
   pickArt,
+  chooseApp,
 }) {
   const { origin, counts, signals, candidates } = project;
   return (
@@ -196,6 +209,31 @@ export function Evidence({
         <p className="studio-small" title={origin.revision || origin.folder}>
           {origin.name} {origin.revision && " · " + origin.revision.slice(0, 8)}
         </p>
+        {project.apps.length > 1 && (
+          <div className="studio-apps">
+            <label>
+              Application · {project.apps.length} found
+              <select
+                aria-label="Application"
+                value={project.appId}
+                onChange={(e) => chooseApp(e.target.value)}
+              >
+                {project.apps.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {app.title} · {app.root}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="studio-small">
+              {[...project.platforms, project.root].join(" · ")}
+            </p>
+            <p className="studio-small">
+              App edits stay in memory until you close or change projects.
+              Rebuild previews after switching.
+            </p>
+          </div>
+        )}
         <label>
           Project type
           <select
@@ -211,13 +249,14 @@ export function Evidence({
           </select>
         </label>
         <details>
-          <summary>
-            {counts.seen.toLocaleString()} files · View evidence
-          </summary>
-          <p>
-            {counts.documents} documents, {counts.code} source and config files,{" "}
-            {counts.visuals} images, {counts.other} other files.
-          </p>
+          <summary>{quantity(counts.seen, "file")} · View evidence</summary>
+          <EvidenceCounts counts={counts} scope="Entire project" />
+          {project.apps.length > 1 && (
+            <EvidenceCounts counts={project.appCounts} scope="This app" />
+          )}
+          {project.evidence.map((path) => (
+            <p key={path}>{path}</p>
+          ))}
           {project.workflows.length > 0 && (
             <p>Possible features include {project.workflows.join(", ")}.</p>
           )}

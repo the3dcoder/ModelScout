@@ -13,6 +13,10 @@ args.push(
     "reliability",
     "game-assets",
     "studio",
+    "studio-reader",
+    "studio-fit",
+    "studio-services",
+    "studio-workbench",
   ].map((name) => `tests/${name}.test.cjs`),
 );
 const result = spawnSync(process.execPath, args, {

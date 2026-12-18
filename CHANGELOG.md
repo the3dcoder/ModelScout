@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+- Select individual apps and watch companions in one project. Review separate artwork and evidence, and return to each app's edits while the project stays open.
+- Print a stand tab or capsule gauge with three labeled clearances. Apply the selected clearance to the full model and verify a separate export.
+- Reopen a fit test from its exported design.json with the original measurements and optional printer, material and settings notes.
+- Name export folders with the app, model family, local date and a short unique ID.
+- Keep both active designs available for export after repeated previews.
+- Frame the model from preset angles, align to the indexed stand and capture a single view or a four-view sheet for optional review.
+- Report missing research citations, incomplete generation, account limits and uncertain Meshy submissions. Resume a task by ID without submitting another one.
+
 ## 0.6.0
 
 - Add Project studio for local folders and GitHub projects, including a coverage report, editable design brief, artwork selection and raised outlines.

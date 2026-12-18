@@ -1,5 +1,33 @@
 # Model Scout current handoff
 
+## 2026-12-18 — Studio workbench 0.7.0
+
+`codex/studio-workbench` builds on `codex/project-studio` at `43df13e`.
+PRs #3 and #4 were still open at packaging. Recheck the base after either
+merges. The four [parallel workstreams](docs/STUDIO_SESSIONS.md) integrated
+app selection (`bab324d`), fit pieces (`bc9b21c`), provider recovery
+(`6aa6dc3`) and camera controls (`d5950a0`). The packaged code is `1d6403b`.
+Keep the four worktrees, previous builds and generated fixtures intact.
+
+Changes span `app/studio/`, `app/preload.cjs`, `src/studio/`, studio tests,
+test runners, package metadata and documentation. A project scan supports
+app-specific drafts in memory. Rebuild previews after switching. The owner
+chose three labeled clearances, an Apply action, reopening exported fit test
+receipts, optional printer/material/settings notes and app-family-date-ID
+folders. See [Project studio](docs/PROJECT_STUDIO.md). An export failure
+after 11 sample previews was reproduced and fixed with a regression test.
+
+With `SCOUT_RETAIN_FIXTURES=1`, `npm test` passed 65 tests, `npm run build`,
+`npm run format:check`, `npm run test:app` (11), `npm audit --omit=dev`
+(zero findings), `npm run package`, `npm run test:packaged` (11) and
+`npm run release:bundle` passed. The unsigned Windows x64 ZIP SHA-256 is
+`9c37c54966c388e6c84e83abf74851334f4edb1ed4d62cb192d0f0d63465d9fb`.
+See [verification](docs/VERIFICATION.md) for checks, the Vite chunk warning
+and omitted destructive workflows. Projects were fictional, services simulated.
+The owner runs all live generations in the app. Next check pilot project
+detection, service responses, print clearances and loaded stand stability
+before making physical claims. No release was published.
+
 ## 2026-12-18 — Project studio 0.6.0
 
 Work on `codex/project-studio` builds on the pending game asset library branch.
