@@ -1,0 +1,66 @@
+.studio-stage[data-model] {
+  container-type: inline-size;
+}
+.studio-stage .studio-canvas {
+  inset: 33px 0 52px;
+}
+.studio-stage .stage-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  top: 13px;
+  left: var(--gutter);
+  right: var(--gutter);
+  color: #4d6378;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.studio-stage .stage-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-stage .stage-actions {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  bottom: 10px;
+  box-shadow: 0 1px 4px #173f520c;
+}
+.studio-stage .stage-actions button {
+  font-weight: 600;
+  height: 30px;
+  min-width: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  align-items: center;
+  outline-offset: 1px;
+}
+.studio-stage .stage-actions button[aria-pressed="true"] {
+  background: #173f52;
+  color: white;
+}
+.studio-stage .stage-actions button:last-child {
+  margin-left: 2px;
+  color: #26549c;
+  background: #edf3fa;
+}
+.studio-stage .stage-actions button:last-child:hover {
+  background: #dae5f0;
+}
+@container (max-width: 515px) {
+  .studio-stage .stage-info .stage-gesture {
+    display: none;
+  }
+  .studio-stage .stage-actions button {
+    padding: 0 7px;
+  }
+}
+@container (max-width: 345px) {
+  .studio-stage .stage-actions button {
+    padding: 0 4px;
+  }
+}
