@@ -21,6 +21,52 @@ has been explicitly authorized. Keep generated outputs and release candidates.
    WASM hashes against pinned upstream revisions and packages sources/notices
    with the executable. Keep the generated SHA-256 file with the ZIP.
 
+## Local acceptance, 0.8.1
+
+The 0.8.0 candidate passed the source suite, then failed the packaged Studio
+workbench check when a resize arrived after its host was detached. A focused
+test deliberately delivered that callback during removal and reproduced
+the same null reference on the packaged 0.8.0 app. The 0.8.1 fix captures
+the host and checks its identity and connection before attaching a new
+renderer or measuring the canvas. The camera and workbench tests passed
+with that fix. Use 0.8.1 for testing and retain 0.8.0 as the failed candidate.
+
+On Windows x64 with Node 24.18.0, version 0.8.1 passed all 87 retained core
+tests and all 12 desktop workflows from source and again with the unpacked
+executable. All 914 files extracted from the portable payload matched the
+unpacked build by SHA-256. The 22 selected app archive entries, the unpacked
+Manifold WASM and GLB exporter matched the build inputs. The ZIP and executable
+matched their checksum receipts. All 20 ZIP entries matched the bundle.
+The portable launcher was inspected by extraction and was not run. Both
+executables are unsigned. No public release was published.
+
+The production build and formatting check passed. The production dependency
+audit reported zero vulnerabilities. Vite still flags a shared chunk over
+500 kB. The four destructive core exclusions, duplicate copy substitution
+and omitted collection removal described under 0.5.2 still apply.
+
+- Generated projects exercised three directions, a project-specific
+  companion, seeded variations and six real 3D previews. Tests checked
+  opening clearance, closed solids, consistent winding, positive volume,
+  tray floor and the depth and diameter of two pen wells. These are digital
+  checks. Cord fit, loaded stability, handling and print quality require
+  physical trials.
+- Electron exercised invalid coordinates, arrow keys, pointer drag, reset,
+  the initially unchecked pair option, and separate child records with
+  matching outlines. Changing the outline changed the STL hash. Restarting
+  the app, restoring the original six and reopening a single named version
+  reproduced the original crest STL hash in the same build.
+- The test compared two live 3D canvases using a preset, drag and wheel zoom.
+  It checked changes in width, finish and silhouette, returned to the prior
+  collection, restored a landscape phone guide, checked stale artwork and
+  stopped a later batch. A second run loaded older history beyond page 1.
+  Tests covered app and repository isolation, interrupted saves, corrupted
+  entries, invalid sets and forged or mismatched revision IDs.
+- Simulated API and CLI responses covered design, research, consent and
+  optional current-model refinement. A simulated design request without
+  artwork updated just the selected model. No live provider call, private
+  project scan, personal library or active profile was used.
+
 ## Local acceptance, 0.7.0
 
 On Windows x64 with Node 24.18.0, the retained suite passed 65 core tests

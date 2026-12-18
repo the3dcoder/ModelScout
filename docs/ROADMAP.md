@@ -7,6 +7,15 @@ GitHub had no open issues or pull requests at assessment time. That does not mea
 the product backlog is empty. The items below distinguish reproduced defects
 from proposed features. The reliability fixes below are implemented in 0.4.1.
 
+## 0.8.0 creative collections and history
+
+The [Studio guide](PROJECT_STUDIO.md) covers six-model collections, editable
+contours, linked comparison, original set recovery and per-model refinement.
+Next compare real pilot results in Studio. Check whether the three directions
+stay distinguishable with low-contrast marks and lettering. Test the crest on
+a cord, measure both caddy wells and check the footprint under load. Track
+live service behavior and physical findings separately from local checks.
+
 ## 0.7.0 studio workbench
 
 The [parallel sessions](STUDIO_SESSIONS.md) added per-app evidence and draft

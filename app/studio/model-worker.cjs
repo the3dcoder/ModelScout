@@ -5,7 +5,7 @@ const { createParts, createFitParts } = require("./solids.cjs");
 const { inspectTriangles } = require("../mesh-worker.cjs");
 
 async function build() {
-  const { modulePath, three, kind, values, art, motif, color, fit } =
+  const { modulePath, three, kind, values, art, motif, color, fit, outline } =
     workerData;
   const { default: Module } = await import(pathToFileURL(modulePath).href);
   const kernel = await Module();
@@ -17,7 +17,7 @@ async function build() {
     values: measurements,
   } = fit
     ? createFitParts(kernel, kind, values)
-    : createParts(kernel, kind, values, art, motif);
+    : createParts(kernel, kind, values, art, motif, outline);
   const load = (file) => import(pathToFileURL(path.join(three, file)).href);
   const T = await load("build/three.module.js");
   const { STLExporter } = await load("examples/jsm/exporters/STLExporter.js");

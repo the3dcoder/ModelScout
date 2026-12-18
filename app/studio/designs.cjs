@@ -1,3 +1,4 @@
+const { normalizeOutline } = require("./outline.mjs");
 const field = (label, min, max, value, step = 1) => ({
   label,
   min,
@@ -95,6 +96,29 @@ const designs = {
       relief,
     },
   },
+  crest: {
+    title: "Hanging relief crest",
+    goal: "Promotional",
+    note: "A stepped silhouette with a raised emblem and a reinforced eyelet at the top. Check the cord diameter and the thinnest strokes before printing.",
+    fields: {
+      width: field("Crest width", 64, 130, 90),
+      thickness,
+      hole: field("Eyelet bore", 4, 8, 5, 0.5),
+      relief,
+    },
+  },
+  caddy: {
+    title: "Twin pen caddy",
+    goal: "Functional",
+    note: "Two pen wells of different heights share a base with a shallow tray. Measure your pens and check balance with the wells loaded.",
+    fields: {
+      width: field("Caddy width", 110, 175, 140),
+      height: field("Tall well height", 42, 90, 64),
+      bore: field("Inside diameter of each well", 16, 32, 24),
+      wall,
+      relief,
+    },
+  },
 };
 const pairs = {
   trails: ["token", "capsule"],
@@ -154,4 +178,4 @@ function fitOptions(kind, input) {
   return [0, 1, 2].map((i) => (start + i * step) / 1000);
 }
 
-module.exports = { designs, pairs, parameters, fitOptions };
+module.exports = { designs, pairs, parameters, fitOptions, normalizeOutline };

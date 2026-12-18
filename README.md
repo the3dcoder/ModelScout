@@ -6,9 +6,9 @@ Search folders or drives, browse a cached gallery, keep multi-part projects toge
 
 ## Run it
 
-Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.7.0.exe**. No installer is required. The current build is unsigned.
+Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.8.1.exe**. No installer is required. The current build is unsigned.
 
-The portable executable stores its catalog, thumbnails, profiles, and transfer logs in `%APPDATA%\Model Scout`. Back up that folder while the app is closed if you want to preserve your library metadata. Source models stay in their original folders until you confirm a move.
+The portable executable stores its catalog, thumbnails, profiles, design history and transfer logs in `%APPDATA%\Model Scout`. Back up that folder while the app is closed to preserve your library metadata and saved designs. Source models stay in their original folders until you confirm a move.
 
 To run from source, install Node.js 24.15 or newer and Git:
 
@@ -21,10 +21,12 @@ npm start
 
 1. Open **Project studio**. Choose a local folder, browse your signed-in GitHub CLI account or enter an accessible repository as `owner/name`.
 2. If the project has several apps, choose **Application** and check its evidence, project type and artwork. Compare the raised outline with the source. Choose another emblem, adjust contrast or use initials.
-3. Choose **Build local previews** to try both objects offline. For a custom design, edit the brief and review the service, artwork and web research settings before **Send & generate models**.
-4. Switch between concepts, edit measurements and update the preview. **Review render** captures your current view or a sheet of four views. A separate button sends the PNG for feedback.
-5. For the workout stand or log capsule, choose **Dimensions** and **Preview fit test**. Export and print the small set. **Open fit test** can reload its `design.json` later. Choose the clearance that works and select **Apply to full model**.
-6. **Export set** saves the selected model to a new folder with a color GLB, preview PNG, measurements, hashes and one STL per locally modeled part.
+3. Choose **Explore shapes** to build three 3D pairs locally. The middle pair uses the project's function, such as a workout stand or log capsule. The other two explore different contours for a hanging crest and pen caddy. **Build local previews** remains available for the original project pair.
+4. Choose **Edit model**. Adjust measurements, color or detail. Use **Edit outline** on a crest or caddy to drag points, enter coordinates or reset. **Apply to both** is available for a matching pair.
+5. Successful full builds and rebuilds save locally. Choose **Save revision** for a named milestone with notes. In **History**, compare two revisions with linked 3D views, open an editable copy or use **Sets only** and **Reopen set** to recover the original six.
+6. For optional service work, review the brief, artwork and web settings before sending. **Refine current model** revises the selected design in place. **Review render** captures the current view or four views for a separate request.
+7. For the workout stand or log capsule, choose **Dimensions** and **Preview fit test**. Export and print the small set. **Open fit test** can reload its `design.json` later. Choose the clearance that works and select **Apply to full model**.
+8. **Export set** saves the selected model to a new folder with a color GLB, preview PNG, measurements, hashes and one STL per locally modeled part.
 
 The [studio guide](docs/PROJECT_STUDIO.md) covers the indexed workout stand, capsule, provider access, optional Meshy jobs and physical checks.
 

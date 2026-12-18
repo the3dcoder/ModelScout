@@ -33,7 +33,10 @@ export async function traceMark({
         "This image cannot be decoded. Select another mark or initials.",
       );
     }
-    const factor = 180 / Math.max(img.naturalWidth, img.naturalHeight);
+    // Saved sources already include the original six-pixel margin.
+    const factor =
+      (candidate.snapshot ? size : 180) /
+      Math.max(img.naturalWidth, img.naturalHeight);
     const w = img.naturalWidth * factor,
       h = img.naturalHeight * factor;
     ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
@@ -70,7 +73,7 @@ export async function traceMark({
         if (x < 10 || y < 10 || x >= 182 || y >= 182) samples.push(rgb(i));
       }
     }
-  const useAlpha = !candidate || alpha > opaque * 0.5;
+  const useAlpha = !candidate || candidate.alphaOnly || alpha > opaque * 0.5;
   const median = (arr) =>
     arr.sort((a, b) => a - b)[Math.floor(arr.length / 2)] || 0;
   const bg = [0, 1, 2].map((k) => median(samples.map((p) => p[k])));

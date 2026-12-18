@@ -17,6 +17,11 @@ args.push(
     "studio-fit",
     "studio-services",
     "studio-workbench",
+    "studio-geometry",
+    "studio-directions",
+    "studio-revisions",
+    "studio-sets",
+    "studio-creative",
   ].map((name) => `tests/${name}.test.cjs`),
 );
 const result = spawnSync(process.execPath, args, {

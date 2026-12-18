@@ -4,7 +4,12 @@ const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const { rejectLinks, inside, hashFile } = require("../files.cjs");
 const { readBounded } = require("./project.cjs");
-const { parameters, designs, fitOptions } = require("./designs.cjs");
+const {
+  parameters,
+  designs,
+  fitOptions,
+  normalizeOutline,
+} = require("./designs.cjs");
 
 function printSetup(input = {}) {
   const setup = {};
@@ -99,6 +104,12 @@ function buildModel(input, signal = new AbortController().signal) {
   if (fit && !["stand", "capsule"].includes(kind))
     throw new Error("Choose the workout stand or capsule to build a fit test.");
   const values = parameters(kind, input.values);
+  let outline;
+  if (input.outline != null) {
+    if (!["crest", "caddy"].includes(kind))
+      throw new Error("Choose a crest or caddy for a custom silhouette.");
+    outline = normalizeOutline(input.outline);
+  }
   if (
     !/^#[\da-f]{6}$/i.test(color) ||
     (!fit &&
@@ -115,6 +126,7 @@ function buildModel(input, signal = new AbortController().signal) {
         values,
         color,
         motif,
+        outline,
         art,
         modulePath: physical(require.resolve("manifold-3d/manifold.js")),
         three: physical(path.dirname(path.dirname(require.resolve("three")))),
@@ -134,7 +146,7 @@ function buildModel(input, signal = new AbortController().signal) {
       signal.removeEventListener("abort", stop);
       worker.removeAllListeners();
       worker.terminate();
-      error ? reject(error) : resolve(result);
+      error ? reject(error) : resolve({ ...result, outline });
     }
     worker.once("message", ({ error, result }) =>
       finish(error ? new Error(error) : null, result),

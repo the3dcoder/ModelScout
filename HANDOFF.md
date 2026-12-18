@@ -1,5 +1,37 @@
 # Model Scout current handoff
 
+## 2026-12-18 — Creative collections and revision history 0.8.1
+
+`codex/studio-creative` builds on `8ca1735` from the open workbench PR #5.
+Keep the previous branches and three parallel worktrees. The geometry
+session supplied Manifold solids and mesh tests, directions supplied local
+recipes, service refinement and point editing, and revisions supplied
+verified local storage and original set links. Desktop integration is
+`37f6524`. Package `8edefa8` includes the detached preview fix. Changes span
+`app/studio/`, `app/preload.cjs`, `src/studio/`, tests, test scripts, package
+metadata and the [Studio guide](docs/PROJECT_STUDIO.md).
+
+The owner chose immediate builds of two experimental pairs and one
+project-specific pair, automatic full builds and rebuilds in History, named
+milestones, optional paired outline edits, linked comparison, and reopening
+an original set or a single working copy. The user's collection stays
+available during replay. Model generation services stay owner-operated.
+Keep source projects, live profiles, prior builds and retained fixtures intact.
+
+The first packaged 0.8.0 run exposed a late resize after preview teardown.
+A deterministic camera test reproduced it before the fix. Use the separate
+0.8.1 candidate. With `SCOUT_RETAIN_FIXTURES=1`, `npm test` passed 87 tests.
+`npm run build`, `npm run format:check`, `npm run test:app` (12),
+`npm audit --omit=dev` (zero findings), `npm run package`,
+`npm run test:packaged` (12) and `npm run release:bundle` passed.
+The unsigned Windows x64 ZIP SHA-256 is
+`59f064835b2b8a4c20cf1f32525c831c155e1de92d7ff8939bb752e35b81fc3b`.
+The portable launcher was inspected by extraction. No public release or
+live provider request was made. See [verification](docs/VERIFICATION.md) for test coverage,
+retained-mode omissions, the Vite chunk warning and the physical test limits.
+Next check current pilot artwork, provider responses and physical prints
+with the owner. Recheck the stacked base when earlier PRs merge.
+
 ## 2026-12-18 — Studio workbench 0.7.0
 
 `codex/studio-workbench` builds on `codex/project-studio` at `43df13e`.
