@@ -1,6 +1,8 @@
 const { normalizeOutline, shield } = require("./outline.mjs");
 
-function profile(C, points, width, tray) {
+// Share the actual print-scale measurements with the offline design review.
+function profileMeasurements(outline, width, tray = false) {
+  const points = normalizeOutline(outline);
   const xs = points.map(([x]) => x),
     ys = points.map(([, y]) => y);
   const k = width / (Math.max(...xs) - Math.min(...xs));
@@ -21,14 +23,13 @@ function profile(C, points, width, tray) {
       return Math.abs(x * v - y * u) / Math.hypot(x - u, y - v);
     }),
   );
-  const shape = C.evenOdd([loop]).simplify(0.01);
-  return { shape, radius };
+  return { loop, radius, emblemWidth: radius * (tray ? 0.8 : 0.685) };
 }
 
 function crest(
   { C, M, accent, from, union },
   p,
-  { shape, radius },
+  { shape, radius, emblemWidth },
   emblem,
   count,
 ) {
@@ -86,14 +87,14 @@ function crest(
     relief,
     face,
     accent(union(...rays)),
-    emblem(0.685 * r, z),
+    emblem(emblemWidth, z),
   );
 }
 
 function caddy(
   { C, M, accent, from, union, cyl, band },
   p,
-  { shape, radius },
+  { shape, radius, emblemWidth },
   emblem,
   count,
 ) {
@@ -138,18 +139,18 @@ function caddy(
       accent(band(r + 0.82, r - 0.5, 1.3, h - 6.2)),
     ).translate(x[index], y, 0);
   }
-  return union(foot, lip, trim, cup(0), cup(1), emblem(radius * 0.8, floor));
+  return union(foot, lip, trim, cup(0), cup(1), emblem(emblemWidth, floor));
 }
 
 function creativeSolid(tools, kind, p, outline = shield, emblem, count) {
-  const contour = profile(
-    tools.C,
-    normalizeOutline(outline),
+  const { loop, ...measurements } = profileMeasurements(
+    outline,
     p.width,
     kind === "caddy",
   );
+  const shape = tools.C.evenOdd([loop]).simplify(0.01);
   const make = kind === "crest" ? crest : caddy;
-  return make(tools, p, contour, emblem, count);
+  return make(tools, p, { shape, ...measurements }, emblem, count);
 }
 
-module.exports = { creativeSolid };
+module.exports = { creativeSolid, profileMeasurements };

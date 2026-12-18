@@ -1,6 +1,7 @@
 const { parameters, designs, fitOptions } = require("./designs.cjs");
 const { contours } = require("d3-contour");
 const { creativeSolid } = require("./creative-solids.cjs");
+const { fieldKit, fieldKitSamples } = require("./engineered-solids.cjs");
 
 const baseHeight = 16;
 const tabDepth = 13;
@@ -89,26 +90,8 @@ function tooling(kernel) {
   };
 }
 
-function createParts(kernel, kind, input, art, motif = "classic", outline) {
-  const tools = tooling(kernel);
-  const {
-    M,
-    C,
-    round,
-    cyl,
-    band,
-    box,
-    from,
-    parts,
-    highlights,
-    accent,
-    union,
-    put,
-    tab,
-    socket,
-    numerals,
-  } = tools;
-  const p = parameters(kind, input);
+// Local planning and the CAD worker must accept the same trace and scale.
+function markContours(art) {
   if (!(art instanceof Uint8Array) || art.length !== 192 * 192)
     throw new Error("Select artwork or initials first.");
   const loops = contours()
@@ -131,14 +114,48 @@ function createParts(kernel, kind, input, art, motif = "classic", outline) {
     y0 = Math.min(...ys),
     y1 = Math.max(...ys);
   const span = Math.max(x1 - x0, y1 - y0);
-  const mark = C.evenOdd(
-    loops.map((loop) =>
-      loop.map(([x, y]) => [
-        (x - (x0 + x1) / 2) / span,
-        ((y1 + y0) / 2 - y) / span,
-      ]),
-    ),
-  );
+  return { loops, x0, x1, y0, y1, span };
+}
+
+function createParts(
+  kernel,
+  kind,
+  input,
+  art,
+  motif = "classic",
+  outline,
+  detail,
+) {
+  const tools = tooling(kernel);
+  const {
+    M,
+    C,
+    round,
+    cyl,
+    band,
+    box,
+    from,
+    parts,
+    highlights,
+    accent,
+    union,
+    put,
+    tab,
+    socket,
+    numerals,
+  } = tools;
+  const p = parameters(kind, input);
+  const { loops, x0, x1, y0, y1, span } = markContours(art);
+  const section = (rings) =>
+    C.evenOdd(
+      rings.map((loop) =>
+        loop.map(([x, y]) => [
+          (x - (x0 + x1) / 2) / span,
+          ((y1 + y0) / 2 - y) / span,
+        ]),
+      ),
+    );
+  const mark = section(loops);
   function emblem(width, z, x = 0, y = 0) {
     const shape = mark.scale(width).simplify(Math.max(0.08, width / 170));
     if (shape.area() < 0.5)
@@ -151,7 +168,11 @@ function createParts(kernel, kind, input, art, motif = "classic", outline) {
     t = p.thickness,
     w = p.wall;
   const count = motif === "radial" ? 32 : motif === "minimal" ? 8 : 16;
-  if (kind === "crest" || kind === "caddy") {
+  if (kind === "figurine") {
+    const { gameSolid } = require("./game-solid.cjs");
+    const ink = detail ? section(markContours(detail).loops) : null;
+    put("character-standee", gameSolid(tools, p, mark, ink));
+  } else if (kind === "crest" || kind === "caddy") {
     put(kind, creativeSolid(tools, kind, p, outline, emblem, count));
   } else if (kind === "token") {
     const ticks = [];
@@ -251,6 +272,8 @@ function createParts(kernel, kind, input, art, motif = "classic", outline) {
       ),
       [cap + 4, 0, 0],
     );
+  } else if (kind === "fieldkit") {
+    fieldKit(tools, p, emblem, count);
   } else if (kind === "stand") {
     // Each row is a pair of blind mortises cut along the insertion direction.
     // The cradle and front stop tilt together so the case slot stays constant.
@@ -360,6 +383,7 @@ function createParts(kernel, kind, input, art, motif = "classic", outline) {
 function createFitParts(kernel, kind, input) {
   const gaps = fitOptions(kind, input);
   const values = parameters(kind, input);
+  const tools = tooling(kernel);
   const {
     M,
     from,
@@ -373,7 +397,11 @@ function createFitParts(kernel, kind, input) {
     tab,
     socket,
     numerals,
-  } = tooling(kernel);
+  } = tools;
+  if (kind === "fieldkit") {
+    fieldKitSamples(tools, values, gaps, gapText);
+    return { parts, highlights, values, gaps };
+  }
   const stand = kind === "stand";
   const radius = stand ? 0 : bodyRadius(values);
   const pitch = stand ? 34 : 2 * (radius + 4);
@@ -422,4 +450,4 @@ function createFitParts(kernel, kind, input) {
   });
   return { parts, highlights, values, gaps };
 }
-module.exports = { createParts, createFitParts };
+module.exports = { createParts, createFitParts, markContours };

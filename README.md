@@ -6,7 +6,7 @@ Search folders or drives, browse a cached gallery, keep multi-part projects toge
 
 ## Run it
 
-Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.8.1.exe**. No installer is required. The current build is unsigned.
+Use Windows 10/11 x64. Build the release ZIP with the commands below, or download a published build when one is available under [Releases](https://github.com/the3dcoder/ModelScout/releases). Extract the complete ZIP and run **Model-Scout-0.9.0.exe**. No installer is required. The current build is unsigned.
 
 The portable executable stores its catalog, thumbnails, profiles, design history and transfer logs in `%APPDATA%\Model Scout`. Back up that folder while the app is closed to preserve your library metadata and saved designs. Source models stay in their original folders until you confirm a move.
 
@@ -19,16 +19,16 @@ npm start
 
 ## Design from a project
 
-1. Open **Project studio**. Choose a local folder, browse your signed-in GitHub CLI account or enter an accessible repository as `owner/name`.
-2. If the project has several apps, choose **Application** and check its evidence, project type and artwork. Compare the raised outline with the source. Choose another emblem, adjust contrast or use initials.
-3. Choose **Explore shapes** to build three 3D pairs locally. The middle pair uses the project's function, such as a workout stand or log capsule. The other two explore different contours for a hanging crest and pen caddy. **Build local previews** remains available for the original project pair.
+1. Open **Project studio**. Choose a local folder, browse your signed-in GitHub CLI account or enter an accessible repository as `owner/name`. You can also start with **Game artwork** and load a public Cache Pal or Guidlands profile, screenshot or image.
+2. For a project with several apps, check **Application**, the evidence and the project type. **Game artwork** also searches images across an open project. Crop one subject and compare the raised outline with the source.
+3. Choose **Guided design**. Set a goal, select a companion and choose **Prepare plan**. Local planning measures the artwork and uses project evidence. Inspect the critique, change any of the six designs and choose **Build six models**. **Explore shapes** still builds an immediate local collection.
 4. Choose **Edit model**. Adjust measurements, color or detail. Use **Edit outline** on a crest or caddy to drag points, enter coordinates or reset. **Apply to both** is available for a matching pair.
 5. Successful full builds and rebuilds save locally. Choose **Save revision** for a named milestone with notes. In **History**, compare two revisions with linked 3D views, open an editable copy or use **Sets only** and **Reopen set** to recover the original six.
 6. For optional service work, review the brief, artwork and web settings before sending. **Refine current model** revises the selected design in place. **Review render** captures the current view or four views for a separate request.
-7. For the workout stand or log capsule, choose **Dimensions** and **Preview fit test**. Export and print the small set. **Open fit test** can reload its `design.json` later. Choose the clearance that works and select **Apply to full model**.
+7. For the workout stand, field kit or log capsule, choose **Dimensions** and **Preview fit test**. Export and print the small set. **Open fit test** can reload its `design.json` later. Choose the clearance that works and select **Apply to full model**.
 8. **Export set** saves the selected model to a new folder with a color GLB, preview PNG, measurements, hashes and one STL per locally modeled part.
 
-The [studio guide](docs/PROJECT_STUDIO.md) covers the indexed workout stand, capsule, provider access, optional Meshy jobs and physical checks.
+The [studio guide](docs/PROJECT_STUDIO.md) covers game standees, optional rounded sculpts from a reviewed image, indexed workout stands, fitted kits, provider access and physical checks.
 
 ## Create a unique game asset library
 

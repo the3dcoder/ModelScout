@@ -1,23 +1,31 @@
-const { randomUUID } = require("node:crypto");
+const { randomUUID, createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
-const { rejectLinks } = require("../files.cjs");
+const { rejectLinks, inside } = require("../files.cjs");
 const path = require("node:path");
-const { analyze, readBounded } = require("./project.cjs");
-const { listProjects } = require("./github.cjs");
+const {
+  analyze,
+  readBounded,
+  domainNames,
+  gameImage,
+} = require("./project.cjs");
+const { listProjects, githubArtwork } = require("./github.cjs");
 const { designs, pairs } = require("./designs.cjs");
 const {
   buildModel,
   saveSet,
+  pngBytes,
   readFitTest,
   printSetup,
 } = require("./models.cjs");
 const {
   models,
   generateConcepts,
+  generatePlan,
   reviewRender,
   reviewConcept,
 } = require("./providers.cjs");
 const { creativeDirections } = require("./directions.cjs");
+const { localPlan } = require("./local-plan.cjs");
 const {
   listRevisions,
   readRevision,
@@ -36,11 +44,12 @@ const formats = {
   gif: "gif",
   bmp: "bmp",
 };
-function artwork({ path: name, data }) {
+function artwork({ path: name, data, gameArt }) {
   const mime = formats[path.extname(name).slice(1).toLowerCase()];
   if (!mime) throw new Error("Choose supported image artwork.");
   return {
     path: name,
+    gameArt: !!gameArt,
     url: "data:image/" + mime + ";base64," + data.toString("base64"),
   };
 }
@@ -54,7 +63,7 @@ function registerStudio({
   requireIdle,
   openAIKey,
 }) {
-  let job, inventory, project, lastExport, task;
+  let job, inventory, project, lastExport, task, artSession;
   const plans = new Map();
   const references = new Map();
   const keys = {};
@@ -109,10 +118,12 @@ function registerStudio({
         domain,
       })),
       candidates: candidates.map(artwork),
+      gameFiles: source.gameFiles || [],
       id: randomUUID(),
     };
     if (source !== inventory) references.clear();
     inventory = source;
+    artSession = null;
     project = next;
     plans.clear();
     lastExport = null;
@@ -176,7 +187,7 @@ function registerStudio({
   handle("studioClose", (id) => {
     requireProject(id);
     if (job) throw new Error("Wait for the current studio operation.");
-    project = inventory = task = lastExport = null;
+    project = inventory = task = lastExport = artSession = null;
     plans.clear();
     references.clear();
   });
@@ -214,25 +225,121 @@ function registerStudio({
       );
     }),
   );
+  async function chooseArtwork(signal) {
+    const choice = await dialog.showOpenDialog(win, {
+      title: "Select artwork",
+      properties: ["openFile"],
+      filters: [{ name: "Project artwork", extensions: Object.keys(formats) }],
+    });
+    if (choice.canceled) return null;
+    const file = choice.filePaths[0];
+    await rejectLinks(file);
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.size > 4 * 1024 ** 2)
+      throw new Error("Choose an image up to 4 MiB.");
+    const data = await readBounded(file, stat, signal);
+    return { path: path.basename(file), data };
+  }
   handle(
     "studioArtwork",
     run(async (signal, id) => {
       requireProject(id);
-      const choice = await dialog.showOpenDialog(win, {
-        title: "Select artwork",
-        properties: ["openFile"],
-        filters: [
-          { name: "Project artwork", extensions: Object.keys(formats) },
-        ],
-      });
-      if (choice.canceled) return null;
-      const file = choice.filePaths[0];
-      await rejectLinks(file);
-      const stat = await fs.lstat(file);
-      if (!stat.isFile() || stat.size > 4 * 1024 ** 2)
-        throw new Error("Choose an image up to 4 MiB.");
-      const data = await readBounded(file, stat, signal);
-      return artwork({ path: path.basename(file), data });
+      const item = await chooseArtwork(signal);
+      return item && artwork(item);
+    }),
+  );
+  handle(
+    "studioGameArtwork",
+    run(async (signal, url) => {
+      let source, game, artKey;
+      if (url && typeof url === "object") {
+        requireProject(url.project);
+        const name = url.file;
+        if (!project.gameFiles.includes(name) || !gameImage(name, 1))
+          throw new Error("Choose artwork from the scanned image list.");
+        const { origin } = project;
+        let data;
+        if (origin.folder) {
+          const file = path.resolve(origin.folder, name);
+          if (!inside(origin.folder, file))
+            throw new Error("Choose artwork inside this project.");
+          await rejectLinks(file);
+          const stat = await fs.lstat(file);
+          if (!gameImage(name, stat.size))
+            throw new Error("Choose an image up to 4 MiB.");
+          data = await readBounded(file, stat, signal);
+        } else data = await githubArtwork(origin, name, signal);
+        return artwork({ path: name, gameArt: true, data });
+      } else if (url === "") {
+        source = await chooseArtwork(signal);
+        if (!source) return null;
+        artKey = createHash("sha256").update(source.data).digest("hex");
+      } else {
+        const { readPublicProfile } = require("./public-profile.cjs");
+        const record = await readPublicProfile(url, signal);
+        game = record.game;
+        artKey = record.profileKey;
+        source = { data: record.data, path: game + " portrait.png" };
+      }
+      signal.throwIfAborted();
+      artSession = { ticket: randomUUID(), game, artKey };
+      return { ...artwork(source), ticket: artSession.ticket, game };
+    }),
+  );
+  handle(
+    "studioArtworkProject",
+    run((_signal, { ticket, url, subject }) => {
+      if (!artSession || ticket !== artSession.ticket || project)
+        throw new Error("Choose the game artwork again.");
+      const { game, artKey } = artSession;
+      const data = pngBytes(url);
+      if (
+        data.readUInt32BE(16) !== 768 ||
+        data.readUInt32BE(20) !== 768 ||
+        typeof subject !== "string" ||
+        subject.length > 80 ||
+        /[\x00-\x1f]/.test(subject)
+      )
+        throw new Error("Review the cropped image and subject name.");
+      const counts = {
+        seen: 1,
+        code: 0,
+        documents: 0,
+        visuals: 1,
+        other: 0,
+        readBytes: data.length,
+      };
+      const name = game || "Game artwork";
+      const selected = {
+        title: name,
+        subject: subject.trim(),
+        id: randomUUID(),
+        root: ".",
+        domain: game ? "watches" : "games",
+        gameArt: true,
+        counts,
+        platforms: game ? ["Watch"] : [],
+        evidence: [],
+        signals: [],
+        colors: [],
+        workflows: game
+          ? [
+              "wearable companion",
+              game === "Guidlands" ? "character artwork" : "pet care",
+            ]
+          : ["character artwork"],
+        candidates: [{ path: "Selected crop.png", gameArt: true, data }],
+      };
+      return chooseApp(
+        {
+          origin: { name, artKey },
+          counts,
+          skipped: {},
+          domainNames,
+          apps: [selected],
+        },
+        selected,
+      );
     }),
   );
   const designRequest = (action) =>
@@ -262,6 +369,35 @@ function registerStudio({
     await shell.openExternal(address.href);
   });
   handle("studioReview", designRequest(reviewRender));
+  handle(
+    "studioPlan",
+    designRequest(async (input, context) => {
+      requireDomain(input.domain);
+      const { domain, companion, gameArt, provider } = input;
+      if (provider === "local") return localPlan({ ...project, domain }, input);
+      if (input.reviewed !== true)
+        throw new Error(
+          "Review the brief, number of requests and attachments first.",
+        );
+      const { brief, goal, model, search, image, subject } = input;
+      const result = await generatePlan(
+        { provider, brief, goal, model, search, image, subject },
+        {
+          ...context,
+          domain,
+          companion,
+          gameArt,
+          onStage(stage) {
+            if (!win.isDestroyed())
+              win.webContents.send("scout:studioProgress", { stage });
+          },
+        },
+      );
+      context.signal.throwIfAborted();
+      references.set(project.appId, new Set(result.sources));
+      return result;
+    }),
+  );
   function requireDomain(domain) {
     if (
       typeof domain !== "string" ||
@@ -410,7 +546,7 @@ function registerStudio({
           calibration: {
             family: kind,
             clearancesMm: result.gaps,
-            measurement: kind === "stand" ? "per side" : "radial",
+            measurement: kind === "capsule" ? "radial" : "per side",
             setup,
           },
         },
@@ -425,9 +561,13 @@ function registerStudio({
     "studioSculpt",
     run(async (signal, input) => {
       requireProject(input.project);
-      if (input.id === undefined && input.reviewed !== true)
+      if (
+        input.id === undefined &&
+        (input.reviewed !== true ||
+          (input.image != null && input.reviewedImage !== true))
+      )
         throw new Error(
-          "Review the prompt and credit use before starting a task.",
+          "Review the prompt or image and credit use before starting a task.",
         );
       task = await meshyTask(input, key("meshy"), signal);
       return {

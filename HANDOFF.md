@@ -1,5 +1,35 @@
 # Model Scout current handoff
 
+## 2026-12-18 — Guided design and functional models 0.9.0
+
+`codex/studio-engineering` builds on `245b8fb` in draft PR #6. This pass
+adds local or service-assisted research, three pairs, critique, editable
+review and an explicit six-model build. The reader ranks app targets by
+purpose, indexes project artwork and loads selected images at the scanned
+commit. Game art can start on its own or inside a project. Public portraits
+and local crops feed a relief standee, collectibles and an optional reviewed
+image sculpture. Engineering adds a measured field kit, lid gauges, phone
+fit suggestions and current fit notes across linked pieces.
+
+Parallel work and integration span `app/studio/`, `app/preload.cjs`,
+`src/studio/`, package metadata, test scripts, tests, README, privacy,
+changelog and the [Studio guide](docs/PROJECT_STUDIO.md). Fixes cover binary
+GitHub image reads, delayed appearance layers, stale fit notes, standee
+width, shared raster history and unsaved working copies.
+
+With `SCOUT_RETAIN_FIXTURES=1`, `npm test` passed 141 tests, `npm run build`,
+`npm run format:check`, `npm audit --omit=dev` (zero findings),
+`npm run test:app` (14), `npm run package`, `npm run test:packaged` (14)
+and `npm run release:bundle` passed. The unsigned x64 ZIP SHA-256 is
+`c63a44e0b3da3e23d18e50a05091e114b1e93e0585310f6998842759f16a83c3`.
+See [verification](docs/VERIFICATION.md) for read-only imports, binary
+comparisons, retained omissions and the existing Vite chunk warning.
+
+Keep earlier worktrees, builds, fixtures, source projects and live profiles
+intact. Live generation belongs to the owner in Studio. Next compare a real
+sculpt with the reviewed crop, print the kit gauges and test camera framing
+under load. No public release or live generation was performed.
+
 ## 2026-12-18 — Creative collections and revision history 0.8.1
 
 `codex/studio-creative` builds on `8ca1735` from the open workbench PR #5.

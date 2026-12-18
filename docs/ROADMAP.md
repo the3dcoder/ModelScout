@@ -7,6 +7,15 @@ GitHub had no open issues or pull requests at assessment time. That does not mea
 the product backlog is empty. The items below distinguish reproduced defects
 from proposed features. The reliability fixes below are implemented in 0.4.1.
 
+## 0.9.0 guided design and measured parts
+
+The [Studio guide](PROJECT_STUDIO.md) covers the editable plan, project and
+profile artwork, local standees, optional image sculpts and field kit gauges.
+For the next review, compare the local standee and a separately commissioned
+rounded sculpt against the same approved artwork. Check costume layers and
+small features. Record lid play after repeated opening and phone framing
+with a real case, cable and camera at each indexed angle.
+
 ## 0.8.0 creative collections and history
 
 The [Studio guide](PROJECT_STUDIO.md) covers six-model collections, editable

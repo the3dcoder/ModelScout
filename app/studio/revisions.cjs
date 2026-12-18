@@ -182,7 +182,7 @@ function validate(input) {
   if (c.outline != null) check(polygon(c.outline, 6, 32), "outline");
   fields(art, ["mode", "threshold", "inverted", "png"]);
   check(
-    ["image", "initials", "custom"].includes(art.mode) &&
+    ["image", "initials", "custom", "game", "raster"].includes(art.mode) &&
       (art.mode !== "custom" || c.mark?.length) &&
       Number.isInteger(art.threshold) &&
       art.threshold >= 12 &&
@@ -190,14 +190,29 @@ function validate(input) {
       typeof art.inverted === "boolean",
     "artwork",
   );
-  if (art.mode === "image" || art.png != null) png(art.png, true);
+  if (["image", "game", "raster"].includes(art.mode) || art.png != null)
+    png(art.png, true);
   png(preview, false);
   if (input.collection !== undefined) {
-    fields(input.collection, ["previous", "directions"]);
-    const { previous, directions } = input.collection;
+    fields(input.collection, ["previous", "directions", "families"]);
+    const { previous, directions, families } = input.collection;
+    // Older Explore shapes sets have a fixed sequence. Guided sets can use
+    // different models, so bind each slot to its actual family and purpose.
+    if (families !== undefined)
+      check(
+        Array.isArray(families) &&
+          families.length === 6 &&
+          Array.from(families).every(
+            (kind, i) =>
+              typeof kind === "string" &&
+              Object.hasOwn(designs, kind) &&
+              designs[kind].goal === (i % 2 ? "Functional" : "Promotional"),
+          ),
+        "collection families",
+      );
     check(
       parent === null &&
-        c.kind === "caddy" &&
+        c.kind === (families?.[5] ?? "caddy") &&
         art.png &&
         Array.isArray(previous) &&
         previous.length === 5 &&
@@ -250,9 +265,19 @@ async function storage(userData, project, signal) {
           )),
     "application",
   );
-  const github = origin.folder === undefined;
+  const standalone = origin.artKey !== undefined;
+  const github = !standalone && origin.folder === undefined;
   let source;
-  if (github) {
+  if (standalone) {
+    check(
+      typeof origin.artKey === "string" &&
+        /^[a-f0-9]{64}$/.test(origin.artKey) &&
+        !origin.folder &&
+        !origin.revision,
+      "artwork source",
+    );
+    source = origin.artKey;
+  } else if (github) {
     source = repositoryName(origin.name).toLowerCase();
     check(validCommit(origin.revision), "source commit");
   } else {
@@ -266,10 +291,14 @@ async function storage(userData, project, signal) {
   }
   // Neither the path nor the project name needs to travel with the record.
   const key = sha256(
-    JSON.stringify([github ? "github" : "folder", source, root]),
+    JSON.stringify([
+      standalone ? "artwork" : github ? "github" : "folder",
+      source,
+      root,
+    ]),
   );
   const dir = path.resolve(userData, "studio", "revisions", key);
-  if (!github && inside(source, dir))
+  if (!github && !standalone && inside(source, dir))
     throw new Error("Revision storage would modify the source project.");
   await rejectLinks(dir);
   return { key, dir, github, signal };
@@ -421,7 +450,13 @@ async function readRevision(userData, project, id, signal) {
 // Publish the link only on the last save. The first five records stay
 // independently usable if the batch stops or a later record is damaged.
 async function verifyCollection(store, entries, final) {
-  const kinds = ["crest", "caddy", "crest", "functional", "crest"];
+  const kinds = final.collection.families ?? [
+    "crest",
+    "caddy",
+    "crest",
+    "functional",
+    "crest",
+  ];
   let previousTime = 0;
   for (const [slot, id] of final.collection.previous.entries()) {
     store.signal.throwIfAborted();
@@ -507,8 +542,11 @@ async function saveRevision(userData, project, payload, signal) {
   // Capture only the requested revision and its source identity. A queued
   // operation must not observe later edits to the active design or project.
   const snapshot = structuredClone(payload);
-  const { folder, name, revision } = project.origin;
-  const source = { root: project.root, origin: { folder, name, revision } };
+  const { folder, name, revision, artKey } = project.origin;
+  const source = {
+    root: project.root,
+    origin: { folder, name, revision, artKey },
+  };
   const operation = pending.then(() =>
     append(userData, source, snapshot, signal),
   );

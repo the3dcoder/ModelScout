@@ -17,7 +17,7 @@ async function build() {
     values: measurements,
   } = fit
     ? createFitParts(kernel, kind, values)
-    : createParts(kernel, kind, values, art, motif, outline);
+    : createParts(kernel, kind, values, art, motif, outline, workerData.detail);
   const load = (file) => import(pathToFileURL(path.join(three, file)).href);
   const T = await load("build/three.module.js");
   const { STLExporter } = await load("examples/jsm/exporters/STLExporter.js");

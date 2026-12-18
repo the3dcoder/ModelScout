@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 const api = window.scout;
 
-function Research({ answer, project, run }) {
+export function Research({ answer, project, run }) {
   const source = (url, label, key) => (
     <button
       type="button"
@@ -32,7 +32,10 @@ function Research({ answer, project, run }) {
       <p>{answer.summary}</p>
       <details>
         <summary>
-          <Search size={13} /> References · {answer.sources.length}
+          <Search size={13} />{" "}
+          {answer.provider === "local"
+            ? "Project evidence"
+            : "References · " + answer.sources.length}
         </summary>
         <p>
           {answer.provider} {answer.model}
@@ -44,7 +47,7 @@ function Research({ answer, project, run }) {
               )
             : answer.research || "Web research was off."}
         </p>
-        {!!answer.research && (
+        {answer.provider !== "local" && !!answer.research && (
           <p>
             Check each reference before relying on it. Links open in your
             browser.
@@ -58,7 +61,7 @@ function Research({ answer, project, run }) {
   );
 }
 
-function Key({ provider, configured, run, configure }) {
+export function Key({ provider, configured, run, configure }) {
   const [key, setKey] = useState("");
   return (
     <details open={!configured} className="studio-key">
@@ -335,6 +338,7 @@ export function Sculpt({
   run,
   project,
   prompt,
+  image,
   setPrompt,
   task,
   keep,
@@ -344,8 +348,13 @@ export function Sculpt({
   setUncertain,
 }) {
   const [id, setId] = useState(task?.id || "");
+  const [useImage, setUseImage] = useState(false);
   const [review, setReview] = useState(false);
   const [again, setAgain] = useState(false);
+  useEffect(() => {
+    setReview(false);
+    setAgain(false);
+  }, [image, useImage, prompt]);
   const busy = task && ["PENDING", "IN_PROGRESS"].includes(task.status);
   const submit = (job) =>
     run(job.id ? "Checking sculpture" : "Submitting sculpture", async () => {
@@ -358,6 +367,7 @@ export function Sculpt({
           ...job,
           project: project.id,
           reviewed,
+          reviewedImage: reviewed && !!job.image,
         });
       } catch (error) {
         if (!job.id && error.message.includes("Meshy submission unconfirmed."))
@@ -372,8 +382,8 @@ export function Sculpt({
     <section className="studio-section">
       <h2>Meshy sculpture</h2>
       <p>
-        Generate a textured promotional GLB from a written description. Check
-        size and printability separately.
+        Generate a textured promotional GLB from a description or a selected
+        image. Check size and printability separately.
       </p>
       <Key
         provider="meshy"
@@ -382,22 +392,51 @@ export function Sculpt({
         configure={configure}
       />
       <label>
-        Prompt to send
-        <textarea
-          aria-label="Prompt to send"
-          value={prompt}
-          rows={7}
-          maxLength={600}
-          onChange={(e) => {
-            setPrompt(e.target.value);
-            setReview(false);
-          }}
-        />
+        Sculpture source
+        <select
+          value={useImage ? "image" : "text"}
+          onChange={(e) => setUseImage(e.target.value === "image")}
+        >
+          <option value="text">Written prompt</option>
+          <option value="image">Selected artwork</option>
+        </select>
       </label>
-      <p className="studio-small">
-        Only the prompt goes to Meshy. This uses Meshy 7.5 with texture
-        generation and costs provider credits.
-      </p>
+      {useImage ? (
+        <>
+          {image ? (
+            <div className="render-review">
+              <img src={image} alt="Artwork to send to Meshy" />
+            </div>
+          ) : (
+            <p>Choose a readable image first.</p>
+          )}
+          <p className="studio-small">
+            Meshy receives this PNG and generation settings. It estimates hidden
+            surfaces from a single view. Check the crop for names or other
+            details before sending. Texture generation uses provider credits.
+          </p>
+        </>
+      ) : (
+        <>
+          <label>
+            Prompt to send
+            <textarea
+              aria-label="Prompt to send"
+              value={prompt}
+              rows={7}
+              maxLength={600}
+              onChange={(e) => {
+                setPrompt(e.target.value);
+                setReview(false);
+              }}
+            />
+          </label>
+          <p className="studio-small">
+            Only the prompt goes to Meshy. This uses Meshy 7.5 with texture
+            generation and costs provider credits.
+          </p>
+        </>
+      )}
       {uncertain && (
         <p className="studio-warning" role="alert">
           A task may already be running. Check your Meshy dashboard first. Paste
@@ -420,18 +459,20 @@ export function Sculpt({
           checked={review}
           onChange={(e) => setReview(e.target.checked)}
         />
-        I reviewed the prompt and credit use
+        {useImage
+          ? "I reviewed the image and credit use"
+          : "I reviewed the prompt and credit use"}
       </label>
       <button
         className="button primary full"
         disabled={
           !review ||
           !options.configured.meshy ||
-          !prompt.trim() ||
+          (useImage ? !image : !prompt.trim()) ||
           busy ||
           ((!!task || uncertain) && !again)
         }
-        onClick={() => submit({ prompt })}
+        onClick={() => submit(useImage ? { image } : { prompt })}
       >
         <Box size={15} />
         Start Meshy generation

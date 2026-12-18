@@ -45,6 +45,21 @@ const designs = {
       relief,
     },
   },
+  fieldkit: {
+    title: "Field log and pencil kit",
+    goal: "Functional",
+    note: "Measure the rolled log and pencil including their ends. The allowance adds room on each side of both items. The separate slip lid overlaps the tray by 7 mm. Test the lid clearance before printing. Keep contents dry separately and secure the lid for transport.",
+    fields: {
+      logLength: field("Rolled log length", 35, 165, 90),
+      logDiameter: field("Rolled log diameter", 12, 40, 22),
+      pencilLength: field("Pencil length", 50, 190, 95),
+      pencilDiameter: field("Pencil diameter", 6, 14, 8, 0.5),
+      allowance: field("Contents allowance per side", 0.3, 2, 0.8, 0.1),
+      wall,
+      gap: field("Lid clearance per side", 0.15, 0.8, 0.35, 0.05),
+      relief,
+    },
+  },
   stand: {
     title: "Workout phone stand",
     goal: "Functional",
@@ -93,6 +108,17 @@ const designs = {
       width: field("Marker width", 38, 77, 52),
       slot: field("Flange slot", 2, 9, 4, 0.2),
       depth: field("Grip depth", 12, 28, 19),
+      relief,
+    },
+  },
+  figurine: {
+    title: "Character standee",
+    goal: "Promotional",
+    note: "An upright silhouette on a plinth. Choose a clear character outline and check thin features, support needs and balance in your slicer.",
+    fields: {
+      height: field("Silhouette height", 35, 110, 65),
+      thickness: field("Silhouette thickness", 2, 6, 3, 0.5),
+      depth: field("Plinth depth", 24, 55, 34),
       relief,
     },
   },
@@ -163,8 +189,10 @@ function parameters(kind, input = {}) {
 }
 
 function fitOptions(kind, input) {
-  if (kind !== "stand" && kind !== "capsule")
-    throw new Error("Fit samples are available for the stand and capsule.");
+  if (!["stand", "capsule", "fieldkit"].includes(kind))
+    throw new Error(
+      "Fit samples are available for the field kit, stand and capsule.",
+    );
   const { min, max } = designs[kind].fields.gap;
   // Use integer micrometres so even a custom three-decimal gap stays exact.
   const current = Math.round(parameters(kind, input).gap * 1000);

@@ -31,7 +31,8 @@ export function savedArtwork(record) {
     path: "Revision artwork",
     url: record.art.png,
     snapshot: true,
-    alphaOnly: record.art.mode !== "image",
+    alphaOnly: !["image", "game"].includes(record.art.mode),
+    gameArt: record.art.mode === "game",
     mode: record.art.mode,
   };
 }
@@ -51,6 +52,7 @@ export async function rebuild(project, record, keep, signal, compare = false) {
     motif,
     outline,
     art: art.mask,
+    detail: kind === "figurine" ? art.detail : null,
     label: candidate.path,
     keep,
     compare,

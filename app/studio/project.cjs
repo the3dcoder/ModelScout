@@ -17,7 +17,7 @@ const domains = {
   fitness:
     /workout|strength.?train|repetition|rest.?timer|bench.?press|exercise|fitness|weight.?lift|log.?sets|dumbbell/i,
   games:
-    /phaser|unityengine|gameplay|gamestate|sprite|godot|spritekit|level.?up|puzzle|role.playing|game.?scene|player.?score/i,
+    /phaser|unityengine|gameplay|gamestate|sprite|godot|spritekit|level.?up|puzzle|role.playing|game.?scene|player.?score|\brpg\b|virtual.?pet|pet.?game|watch.?game/i,
   watches:
     /watchkit|watchos|watch.?face|wear.?os|watch.?app|watchconnectivity|androidx\.wear/i,
   printing: /filament|gcode|spool|slicer|3d.?print|stl.?file|nozzle/i,
@@ -48,6 +48,9 @@ const features = {
   "wearable companion": /wear.?os|watch.?os|watchkit|watchconnectivity/i,
   "tile maps": /tile.?map|tileset/i,
   "player inventory": /player.?inventory|item.?slot|inventory.?screen/i,
+  "character artwork":
+    /hero.?sprite|character.?art|monster.?sprite|character.?sheet|player.?avatar/i,
+  "pet care": /virtual.?pet|pet.?care|feed.?pet|pet.?game/i,
   achievements: /achievement|unlock.?badge/i,
   "3D printing": /filament|gcode|slicer|3d.?print/i,
   "file library": /asset.?library|file.?browser|search.?files/i,
@@ -65,12 +68,14 @@ const validTitle = (value) =>
   /[\p{L}\p{N}]/u.test(value) &&
   !/[<>\r\n\$\\\/{}]/.test(value);
 const samplePath =
-  /(?:^|[/.])(?:test[s]?|examples?|samples?|fixtures?|mocks?|testdata|uitests?)(?:[/.]|$)/i;
+  /(?:^|[/.])(?:test[s]?|examples?|samples?|fixtures?|mocks?|testdata|uitests?)(?:[/.]|$)|(?:^|\/)src\/(?:androidTest\w*|debug)(?:\/|$)/i;
 const watchName =
   /(?:^|[\/ _.-])(?:watch(?:kit|os|[ _.-]?app|[ _.-]?extension)?|wear(?:os)?)$|watch(?:kit|os|app|extension)$/i;
 const appLimit = 32,
   imageLimit = 48,
-  imageSlots = 20;
+  imageSlots = 20,
+  gameFileLimit = 16384,
+  gamePathBudget = 4 * 1024 ** 2;
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const byScore = (a, b) => b.score - a.score || compare(a.path, b.path);
 const bySignal = (a, b) => b.weight - a.weight || compare(a.path, b.path);
@@ -317,6 +322,8 @@ function addText(s, name, text, doc) {
   return app;
 }
 
+const gameSubject =
+  /(?:^|[\/_. -])(?:heroes|hero|avatars?|pals?|pets?|characters?|monsters?|creatures?|boss(?:es)?|items?|weapons?|sprites?|outfits?)(?=[\/_. -]|$)/i;
 function imageRank(name) {
   const strong =
     /(?:^|\/)(?:appicon(?:fg)?|favicon|icon|logo|ic_launcher(?:_foreground)?)(?:1024)?\./i.test(
@@ -331,6 +338,7 @@ function imageRank(name) {
     );
   return (
     (strong ? 50 : 0) +
+    (gameSubject.test(name) ? 32 : 0) +
     (/logo|icon|launcher|brand|wordmark/i.test(name) ? 25 : 0) +
     (platform ? 14 : 0) +
     (/square|foreground|appiconfg|mark/i.test(name) ? 8 : 0) +
@@ -352,7 +360,12 @@ function keepArtwork(pool, name, data) {
   const list = pool.get(bucket) || [];
   shortList(
     list,
-    { path: name, rank: imageRank(name), data },
+    {
+      path: name,
+      rank: imageRank(name),
+      data,
+      gameArt: gameSubject.test(name),
+    },
     imageSlots,
     byArt,
   );
@@ -425,6 +438,25 @@ function summarize(app, origin) {
   const fallback =
     root === "." ? origin.name.split("/").at(-1) : path.posix.basename(root);
   const title = s.titles[0];
+  // A watch is a platform. Choose its principal activity separately so a
+  // small game bundled with a workout or trail app doesn't dictate the set.
+  const activity = ranked.find(({ key }) =>
+    ["games", "trails", "fitness"].includes(key),
+  )?.key;
+  const purpose = domain === "watches" ? activity : domain;
+  const gameArt =
+    purpose === "games" ||
+    (domain === "watches" &&
+      !activity &&
+      candidates.some((item) => item.gameArt));
+  const suggestedCompanion =
+    purpose === "trails"
+      ? "fieldkit"
+      : purpose === "fitness"
+        ? "stand"
+        : domain === "watches"
+          ? "dock"
+          : undefined;
   return {
     id: createHash("sha256").update(root).digest("hex").slice(0, 20),
     root,
@@ -433,6 +465,8 @@ function summarize(app, origin) {
     platforms,
     evidence: markers.slice(0, 8).map((m) => m.path),
     domain,
+    gameArt,
+    suggestedCompanion,
     workflows: rankedKeys(s.detected),
     signals: ranked.map(({ key, files }) => ({ key, files })),
     colors: rankedKeys(s.palette),
@@ -502,17 +536,65 @@ function applications(markers, dirs, pool) {
     for (const image of list)
       (only || owner(dirOf(image.path)))?.candidates.push(image);
   const apps = [...roots.values()];
+  const hasWatch = apps.some((app) =>
+    app.markers.some((m) => isWatch(m.platform)),
+  );
   for (const app of apps) {
     app.markers.sort(byScore);
     const { counts } = app.s;
+    const watch = app.markers.some((m) => isWatch(m.platform));
+    const mobile = app.markers.some(
+      (m) => m.platform === "iOS" || m.platform === "Android",
+    );
+    const title = app.s.titles[0]?.name || path.posix.basename(app.root);
+    const generic =
+      /^(?:phone|mobile|watch|wear|ios|android)(?:[ ._-]*app(?:lication)?)?$/i.test(
+        title,
+      );
+    const tooling =
+      /(?:^|\/)(?:tools?|scripts?|utilities)(?:\/|$)|(?:^|[./_-])(?:api|server|backend|cli)$/i.test(
+        app.root,
+      );
+    // Keep helper targets selectable. Prefer the wearable to a generic
+    // host, while a named phone product still wins over its companion.
     app.score =
       (app.markers[0]?.score || 0) +
       Math.min(8, counts.code) +
       Math.min(4, counts.documents) +
       Math.min(2, counts.visuals) -
-      (app.markers.some((m) => isWatch(m.platform)) ? 14 : 0);
+      (tooling ? 28 : 0) -
+      (watch ? (generic ? 14 : 8) : hasWatch && mobile && generic ? 25 : 0);
   }
-  return apps.sort((a, b) => b.score - a.score || compare(a.root, b.root));
+  return apps.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.s.counts.code - a.s.counts.code ||
+      b.s.counts.visuals - a.s.counts.visuals ||
+      compare(a.root, b.root),
+  );
+}
+
+function pathIssue(name) {
+  if (typeof name !== "string" || name.length > 2000) return "unsafe names";
+  const parts = name.split("/");
+  if (
+    parts.some((p) => !p || p === ".." || p === "." || /[\\\0-\x1f:]/.test(p))
+  )
+    return "unsafe names";
+  if (parts.some((p) => excluded.test(p))) return "build or dependency files";
+  if (parts.some((p) => protectedName.test(p)))
+    return "sensitive or generated files";
+}
+
+function gameImage(name, size) {
+  return (
+    !pathIssue(name) &&
+    imageType.test(name) &&
+    !samplePath.test(name) &&
+    Number.isSafeInteger(size) &&
+    size > 0 &&
+    size <= 4 * 1024 ** 2
+  );
 }
 
 function inventory(emit = () => {}) {
@@ -520,8 +602,10 @@ function inventory(emit = () => {}) {
     skipped = {},
     dirs = new Map(),
     pool = new Map(),
+    gameFiles = new Set(),
     markers = [];
-  let last = 0;
+  let last = 0,
+    gameBytes = 0;
   function skip(key) {
     skipped[key] = (skipped[key] || 0) + 1;
   }
@@ -531,17 +615,9 @@ function inventory(emit = () => {}) {
       last = Date.now();
       emit({ ...counts });
     }
-    const parts = name.split("/"),
-      base = parts.at(-1);
-    if (
-      name.length > 2000 ||
-      parts.some((p) => !p || p === ".." || p === "." || /[\\\0-\x1f:]/.test(p))
-    )
-      return skip("unsafe names");
-    if (parts.some((p) => excluded.test(p)))
-      return skip("build or dependency files");
-    if (parts.some((p) => protectedName.test(p)))
-      return skip("sensitive or generated files");
+    const issue = pathIssue(name);
+    if (issue) return skip(issue);
+    const base = path.posix.basename(name);
     const image = imageType.test(base);
     const doc =
       /\.(mdx?|adoc|rst|txt)$/i.test(name) ||
@@ -576,7 +652,23 @@ function inventory(emit = () => {}) {
       s.counts[type]++;
       s.counts.seen++;
       s.counts.readBytes += size;
-      if (image) return keepArtwork(pool, name, data);
+      if (image) {
+        // Include shared art across targets without widening the shortlist
+        // or keeping another copy of the image data in memory.
+        if (size && !samplePath.test(name) && !gameFiles.has(name)) {
+          const bytes = Buffer.byteLength(name);
+          if (
+            gameFiles.size >= gameFileLimit ||
+            gameBytes + bytes > gamePathBudget
+          )
+            skip("game artwork index");
+          else {
+            gameFiles.add(name);
+            gameBytes += bytes;
+          }
+        }
+        return keepArtwork(pool, name, data);
+      }
       const app = addText(s, name, text.replace(/^\uFEFF/, ""), doc);
       if (app) {
         if (markers.length < 4096) markers.push(app);
@@ -597,6 +689,8 @@ function inventory(emit = () => {}) {
       title,
       titleSource,
       domain,
+      gameArt,
+      suggestedCompanion,
       signals,
       workflows,
       colors,
@@ -607,6 +701,9 @@ function inventory(emit = () => {}) {
       title,
       titleSource,
       domain,
+      gameArt,
+      suggestedCompanion,
+      gameFiles: [...gameFiles].sort(compare),
       signals,
       workflows,
       domainNames,
@@ -721,4 +818,4 @@ async function analyze(input, signal, emit) {
   signal.throwIfAborted();
   return inv.result(origin);
 }
-module.exports = { analyze, inventory, readBounded };
+module.exports = { analyze, inventory, readBounded, domainNames, gameImage };

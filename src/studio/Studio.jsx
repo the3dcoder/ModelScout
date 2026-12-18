@@ -30,8 +30,13 @@ import { Designer, Sculpt } from "./Providers";
 import { traceMark } from "./artwork";
 import { Stage } from "./Stage";
 import { FitTest } from "./Fit";
+import { PhoneFit } from "./PhoneFit";
+import { GameArtwork } from "./GameArtwork";
+import { GuidedPlan, startPlan } from "./GuidedPlan";
+import { Workflow } from "lucide-react";
 import { OutlineEditor } from "./OutlineEditor";
 import { shield } from "../../app/studio/outline.mjs";
+import { fitNote } from "../../app/studio/fit-notes.mjs";
 import "./studio.css";
 const api = window.scout;
 
@@ -63,7 +68,10 @@ function initialBrief(p, domain, kinds) {
   ].join("\n");
 }
 function localPair(options, p, domain) {
-  return options.pairs[domain].map((kind) => {
+  const kinds = options.pairs[domain];
+  return (
+    p.origin.artKey && p.domain === domain ? ["figurine", kinds[1]] : kinds
+  ).map((kind) => {
     const design = options.designs[kind];
     return {
       kind,
@@ -74,13 +82,17 @@ function localPair(options, p, domain) {
       color: p.colors[0] || "#206558",
       motif: "classic",
       sculpt:
-        "A premium sculptural interpretation of " +
-        p.title +
-        " for a " +
-        p.domainNames[domain].toLowerCase() +
-        " app. A bold, coherent silhouette on a shallow plinth with finely sculpted detailing, no lettering. " +
-        design.title +
-        " theme.",
+        kind === "figurine"
+          ? "A fully rounded collectible of " +
+            (p.subject || "the selected game character") +
+            " on a low, wide display base. Preserve the distinctive features of the character. No text or background."
+          : "A premium sculptural interpretation of " +
+            p.title +
+            " for a " +
+            p.domainNames[domain].toLowerCase() +
+            " app. A bold, coherent silhouette on a shallow plinth with finely sculpted detailing, no lettering. " +
+            design.title +
+            " theme.",
     };
   });
 }
@@ -118,63 +130,16 @@ function Measurements({
           <Shapes size={15} /> Edit outline
         </button>
       )}
-      {["stand", "capsule"].includes(concept.kind) && (
+      {["stand", "capsule", "fieldkit"].includes(concept.kind) && (
         <FitTest kind={concept.kind} onBuild={previewFit} />
       )}
       {concept.kind === "stand" && (
-        <div className="studio-fit">
-          <label>
-            Phone fit guide
-            <select
-              aria-label="Phone fit guide"
-              value={guide.mode}
-              onChange={(e) => setGuide({ ...guide, mode: e.target.value })}
-            >
-              <option value="off">Stand only</option>
-              <option value="portrait">Portrait</option>
-              <option value="landscape">Landscape</option>
-            </select>
-          </label>
-          {guide.mode !== "off" && (
-            <>
-              <p className="studio-small">
-                Enter your phone size with its case in mm. This illustration
-                ignores camera bumps, buttons and lens positions.
-              </p>
-              <div className="studio-device">
-                {["Width", "Height", "Thickness"].map((key, i) => (
-                  <label key={key}>
-                    {key}
-                    <input
-                      type="number"
-                      step="any"
-                      min={[45, 90, 3][i]}
-                      max={[120, 225, 30][i]}
-                      aria-label={"Phone " + key.toLowerCase()}
-                      value={guide[key]}
-                      onChange={(e) =>
-                        setGuide({ ...guide, [key]: e.target.value })
-                      }
-                    />
-                  </label>
-                ))}
-              </div>
-              {!guide.valid ? (
-                <p role="alert">
-                  Use 45–120 mm wide, 90–225 mm tall and 3–30 mm thick.
-                </p>
-              ) : (
-                <p className="studio-small">
-                  {guide.clearance > 0
-                    ? guide.clearance +
-                      " mm spare depth. Allow for print tolerances."
-                    : "Case fills or exceeds the slot. Increase the case slot."}{" "}
-                  Check the actual camera view on your device.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+        <PhoneFit
+          guide={guide}
+          setGuide={setGuide}
+          values={concept.values}
+          apply={(values) => change({ values })}
+        />
       )}
       {Object.entries(spec.designs[concept.kind].fields).map(([key, f]) =>
         f.options ? (
@@ -223,7 +188,9 @@ function Measurements({
           </label>
         ),
       )}
-      {["token", "capsule", "crest", "caddy"].includes(concept.kind) && (
+      {["token", "capsule", "fieldkit", "crest", "caddy"].includes(
+        concept.kind,
+      ) && (
         <label>
           Edge detail
           <select
@@ -283,6 +250,8 @@ function Workbench({
   status,
   cancel,
   signal,
+  openArtwork,
+  progress,
 }) {
   const [panel, setPanel] = useState(null),
     [notice, setNotice] = useState(""),
@@ -311,8 +280,17 @@ function Workbench({
     [inverted, setInverted] = useState(draft?.inverted ?? false),
     [trace, setTrace] = useState(null);
   const [brief, setBrief] = useState(
-    () => draft?.brief ?? initialBrief(p, p.domain, options.pairs[p.domain]),
+    () =>
+      draft?.brief ??
+      initialBrief(
+        p,
+        p.domain,
+        p.origin.artKey
+          ? ["figurine", options.pairs[p.domain][1]]
+          : options.pairs[p.domain],
+      ),
   );
+  const [plan, setPlan] = useState(draft?.plan || null);
   const [edited, setEdited] = useState(draft?.edited ?? false),
     [tab, setTab] = useState("Design");
   const [concepts, setConcepts] = useState(
@@ -384,6 +362,38 @@ function Workbench({
   const showPhone =
     model?.kind === "stand" && phone.mode !== "off" && guide.valid;
   const canBuild = !!traced && !traced.error;
+  const gameSource = !!(p.gameArt || candidate?.cropped || domain === "games");
+  const currentPlan =
+    plan &&
+    plan.signature === signature &&
+    plan.domain === domain &&
+    plan.originalBrief === brief;
+  function openPlan() {
+    if (!canBuild) return;
+    report("");
+    if (!currentPlan) {
+      setPlan(startPlan({ p, domain, brief, signature, candidate, options }));
+    }
+    setPanel("plan");
+  }
+  function importGameArt() {
+    openArtwork(candidate, ({ url, subject, game }) => {
+      setExtra({
+        url,
+        subject,
+        game,
+        gameArt: true,
+        cropped: true,
+        path: "Selected crop.png",
+        id: crypto.randomUUID(),
+      });
+      setSelection(String(p.candidates.length));
+      setThreshold(74);
+      setInverted(false);
+      setPlan(null);
+      setNotice("Crop ready · Open Guided design");
+    });
+  }
   useEffect(() => {
     setReceipt(null);
     setReviewing(null);
@@ -444,6 +454,7 @@ function Workbench({
     };
   }, [signature]);
   function chooseDomain(next) {
+    setPlan(null);
     setSamples(null);
     setDomain(next);
     setNotice("");
@@ -452,8 +463,16 @@ function Workbench({
     setReceipt(null);
     setAnswer(null);
     if (selection === "custom") setSelection("initials");
-    if (!edited) setBrief(initialBrief(p, next, options.pairs[next]));
-    setConcepts(localPair(options, p, next));
+    const pair = localPair(options, p, next);
+    if (!edited)
+      setBrief(
+        initialBrief(
+          p,
+          next,
+          pair.map((c) => c.kind),
+        ),
+      );
+    setConcepts(pair);
     setReviews({});
     setTab("Design");
   }
@@ -515,12 +534,17 @@ function Workbench({
   }
   async function build(
     list,
-    { all = true, showGallery = false, partner = null } = {},
+    {
+      all = true,
+      showGallery = false,
+      partner = null,
+      buildBrief = brief,
+    } = {},
   ) {
     if (!canBuild) throw new Error("Review the outline first.");
     setNotice("");
     const { next, issues, built, saved } = await generate(list, {
-      context,
+      context: { ...context, brief: buildBrief },
       index,
       partner,
       all,
@@ -575,6 +599,9 @@ function Workbench({
     return true;
   }
   function explore() {
+    return confirmExit(buildMore);
+  }
+  function buildMore() {
     return run("Building six models", async () => {
       if (!canBuild) throw new Error("Review the outline first.");
       const directions = await api.studioDirections({
@@ -584,19 +611,53 @@ function Workbench({
         seed: iteration.current++,
       });
       signal.current.throwIfAborted();
-      const list = directions.flatMap((d) =>
-        d.concepts.map((c) => ({
-          ...c,
-          direction: d.name,
-          ...(selection === "custom" ? { mark: custom } : {}),
-          description: d.description,
-        })),
-      );
-      setGallery(list);
-      setFocus(0);
-      setPanel("explore");
-      if (await build(list, { showGallery: true })) setAnswer(null);
+      setPlan(null);
+      return buildCollection(directions);
     });
+  }
+  function refreshChecks(list, changed) {
+    return list.map((c, i) => {
+      const edited = changed(c, i);
+      if (!edited && c.kind !== "token") return c;
+      const spec = options.designs[c.kind];
+      return {
+        ...c,
+        reason: edited ? spec.title + " with the selected artwork." : c.reason,
+        critique: fitNote(c.kind, c.values, list) || spec.note,
+      };
+    });
+  }
+  async function buildCollection(directions, guided) {
+    const planned = directions.flatMap((d) =>
+      d.concepts.map((c) => ({
+        ...c,
+        direction: d.name,
+        ...(selection === "custom" ? { mark: custom } : {}),
+        description: d.description,
+      })),
+    );
+    const list = guided
+      ? refreshChecks(planned, (c, i) => {
+          const original =
+            guided.result.directions[Math.floor(i / 2)].concepts[i % 2];
+          return (
+            c.kind !== original.kind ||
+            JSON.stringify(c.values) !== JSON.stringify(original.values)
+          );
+        })
+      : planned;
+    setGallery(list);
+    setFocus(0);
+    setPanel("explore");
+    const buildBrief = guided?.brief ?? brief;
+    if (await build(list, { showGallery: true, buildBrief })) {
+      setAnswer(guided?.result || null);
+      if (guided) {
+        setBrief(buildBrief);
+        setEdited(true);
+        setPlan({ ...guided, originalBrief: buildBrief });
+      }
+    } else if (guided) setPanel("plan");
   }
   function showCollection() {
     report("");
@@ -705,6 +766,7 @@ function Workbench({
         }
         if (!back)
           setBack({
+            plan,
             concepts,
             index,
             phone,
@@ -721,6 +783,7 @@ function Workbench({
             sculpt,
             tab,
           });
+        setPlan(null);
         setAnswer(null);
         setIndex(0);
         setConcepts(copies);
@@ -756,6 +819,7 @@ function Workbench({
     );
   }
   function restoreCollection() {
+    setPlan(back.plan || null);
     setConcepts(back.concepts);
     setIndex(back.index);
     setPhone(back.phone);
@@ -781,7 +845,13 @@ function Workbench({
       const next = concepts.map((item, i) =>
         i === index || i === partner ? { ...item, outline } : item,
       );
-      if (await build(next, { all: false, partner })) closePanel(false);
+      if (
+        await build(
+          refreshChecks(next, (_, i) => i === index || i === partner),
+          { all: false, partner },
+        )
+      )
+        closePanel(false);
     });
   }
   function saveNamed(label, note) {
@@ -820,12 +890,13 @@ function Workbench({
           ". A bold silhouette with tactile details and no lettering.",
       };
     }
+    const next = concepts.map((c, i) =>
+      i === index
+        ? { ...c, ...values, model: null, preview: null, saved: false }
+        : c,
+    );
     setConcepts(
-      concepts.map((c, i) =>
-        i === index
-          ? { ...c, ...values, model: null, preview: null, saved: false }
-          : c,
-      ),
+      values.values ? refreshChecks(next, (_, i) => i === index) : next,
     );
     setReceipt(null);
     setSculpt(null);
@@ -885,7 +956,10 @@ function Workbench({
           ? { ...item, values: { ...samples.values, gap }, model: null }
           : item,
       );
-      await build(updated, { all: false });
+      await build(
+        refreshChecks(updated, (_, i) => i === index),
+        { all: false },
+      );
     });
   }
   const exportDesign = () =>
@@ -907,6 +981,13 @@ function Workbench({
                 {notice}
               </p>
             )}
+            <button
+              className="button"
+              disabled={locked || !canBuild}
+              onClick={openPlan}
+            >
+              <Workflow size={16} /> Guided design
+            </button>
             <button
               className="button"
               disabled={locked || (!canBuild && !inCollection)}
@@ -946,6 +1027,7 @@ function Workbench({
             project={{ ...p, candidates }}
             chooseApp={(id) =>
               chooseApp(id, {
+                plan,
                 domain,
                 iteration: iteration.current,
                 back: back
@@ -982,7 +1064,7 @@ function Workbench({
               })
             }
             domain={domain}
-            setDomain={chooseDomain}
+            setDomain={(value) => confirmExit(() => chooseDomain(value))}
             trace={traced}
             selected={selection}
             select={setSelection}
@@ -992,6 +1074,7 @@ function Workbench({
             setThreshold={setThreshold}
             custom={custom}
             pickArt={pickArt}
+            openArtwork={importGameArt}
           />
         </fieldset>
         <section className="studio-center">
@@ -1083,8 +1166,19 @@ function Workbench({
               <h1>{concept.title}</h1>
               <p>
                 {concept.reason ||
-                  "Review your mark and brief. Generate a collection with a design service or inspect the local shapes first."}
+                  (gameSource
+                    ? "Plan a standee, collectible and matching pieces from your character, pet, item or monster."
+                    : "Review the raised outline, then plan a collection or build this pair locally.")}
               </p>
+              {!inCollection && !back && (
+                <button
+                  className="button primary"
+                  disabled={locked || !canBuild}
+                  onClick={openPlan}
+                >
+                  <Workflow size={16} /> Plan six models
+                </button>
+              )}
               <button
                 disabled={locked || !canBuild}
                 className="button"
@@ -1190,7 +1284,11 @@ function Workbench({
               <details open>
                 <summary>Design review</summary>
                 <p>{concept.reason}</p>
-                <p>{concept.critique}</p>
+                <p>
+                  {concept.kind === "token"
+                    ? fitNote(concept.kind, concept.values, concepts)
+                    : concept.critique}
+                </p>
               </details>
             )}
           </section>
@@ -1287,6 +1385,12 @@ function Workbench({
           {tab === "Sculpt" && (
             <Sculpt
               key={index}
+              image={
+                candidate?.cropped ||
+                (p.origin.artKey && candidate === p.candidates[0])
+                  ? candidate?.url
+                  : traced?.source
+              }
               options={options}
               configure={configure}
               run={run}
@@ -1321,6 +1425,7 @@ function Workbench({
               history: "Design history",
               compare: "Compare revisions",
               explore: "Shape collection",
+              plan: "Guided design",
             }[panel]
           }
           subtitle={
@@ -1332,6 +1437,7 @@ function Workbench({
                 "Adjust the base silhouette. Width stays fixed and the center remains clear for the emblem.",
               history: p.title + " · Local revisions for this app",
               compare: "Drag either model to inspect both from the same angle.",
+              plan: p.title + " · Review three pairs before building",
               explore:
                 p.title +
                 " · Three directions, each with a promotional and a functional design",
@@ -1341,12 +1447,79 @@ function Workbench({
           status={
             panel === "explore"
               ? gallery.filter((i) => i.model).length + " / 6 built"
-              : status
+              : panel === "plan"
+                ? {
+                    research: "Researching references",
+                    draft: "Drafting three pairs",
+                    refine: "Reviewing and revising",
+                  }[progress?.stage] || status
+                : status
           }
           close={panel === "unsaved" ? cancelExit : closePanel}
           error={error}
           stop={panel !== "save" ? cancel : null}
         >
+          {panel === "plan" && (
+            <GuidedPlan
+              state={plan}
+              update={setPlan}
+              project={p}
+              options={options}
+              trace={traced}
+              service={service}
+              configure={configure}
+              run={run}
+              report={report}
+              locked={locked}
+              request={(data) =>
+                run("Planning designs", async () => {
+                  const result = await api.studioPlan({
+                    id: p.id,
+                    domain,
+                    seed: iteration.current++,
+                    ...data,
+                  });
+                  signal.current.throwIfAborted();
+                  const {
+                    brief,
+                    goal,
+                    gameArt,
+                    subject,
+                    companion,
+                    provider,
+                    model,
+                    search,
+                    attach,
+                  } = plan;
+                  const prepared = {
+                    brief,
+                    goal,
+                    gameArt,
+                    subject,
+                    companion,
+                    provider,
+                    model,
+                    search,
+                    attach,
+                  };
+                  setPlan({
+                    ...plan,
+                    prepared,
+                    result,
+                    directions: result.directions,
+                    review: true,
+                  });
+                })
+              }
+              build={() =>
+                confirmExit(() =>
+                  run("Building six models", () =>
+                    buildCollection(plan.directions, plan),
+                  ),
+                )
+              }
+            />
+          )}
           {panel === "unsaved" && (
             <footer>
               <button
@@ -1394,15 +1567,18 @@ function Workbench({
                 setTab("Dimensions");
                 closePanel();
               }}
-              more={explore}
+              more={currentPlan && plan.result ? openPlan : explore}
+              planned={currentPlan && !!plan.result}
               options={options}
               defaults={() =>
-                run("Building previews", async () => {
-                  if (await build(localPair(options, p, domain))) {
-                    setAnswer(null);
-                    closePanel(false);
-                  }
-                })
+                confirmExit(() =>
+                  run("Building previews", async () => {
+                    if (await build(localPair(options, p, domain))) {
+                      setAnswer(null);
+                      closePanel(false);
+                    }
+                  }),
+                )
               }
             />
           )}
@@ -1451,6 +1627,7 @@ export function Studio({ onClose }) {
     [project, setProject] = useState(null),
     [options, setOptions] = useState(null);
   const [busy, setBusy] = useState(""),
+    [artDialog, setArtDialog] = useState(null),
     [error, setError] = useState(""),
     [progress, setProgress] = useState(null);
   useEffect(() => {
@@ -1473,7 +1650,7 @@ export function Studio({ onClose }) {
     setError("");
     setProgress(null);
     try {
-      await action();
+      return await action();
     } catch (e) {
       report(e.message);
     } finally {
@@ -1496,6 +1673,10 @@ export function Studio({ onClose }) {
       if (close) onClose();
       else setProject(null);
     });
+  }
+  function openArtwork(initial, accept) {
+    report("");
+    setArtDialog({ initial, accept });
   }
   return (
     <dialog
@@ -1575,6 +1756,8 @@ export function Studio({ onClose }) {
             signal={signal}
             project={project}
             draft={drafts.current.get(project.appId)}
+            openArtwork={openArtwork}
+            progress={progress}
             chooseApp={(appId, snapshot) =>
               run("Switching application", async () => {
                 const next = await api.studioChooseApp(project.id, appId);
@@ -1589,8 +1772,68 @@ export function Studio({ onClose }) {
             report={report}
           />
         ) : (
-          <Start run={run} load={setProject} progress={progress} busy={busy} />
+          <Start
+            run={run}
+            load={setProject}
+            progress={progress}
+            busy={busy}
+            openArtwork={() => openArtwork()}
+          />
         ))}
+      {artDialog && (
+        <StudioPanel
+          size="artwork"
+          title="Game artwork"
+          subtitle={
+            project
+              ? "Choose a character, monster, pet or item for this project."
+              : "Open a public Guidlands or Cache Pal portrait, or crop your own image."
+          }
+          locked={!!busy}
+          error={error}
+          close={() => {
+            report("");
+            setArtDialog(null);
+          }}
+          status={busy}
+          stop={cancel}
+        >
+          <GameArtwork
+            initial={artDialog.initial}
+            locked={!!busy}
+            files={project?.gameFiles}
+            read={(url) =>
+              run(
+                typeof url === "object"
+                  ? "Loading project artwork"
+                  : url
+                    ? "Reading public profile"
+                    : "Choosing artwork",
+                () =>
+                  api.studioGameArtwork(
+                    typeof url === "object"
+                      ? { project: project.id, ...url }
+                      : url,
+                  ),
+              )
+            }
+            apply={(data) =>
+              run("Preparing artwork", async () => {
+                if (artDialog.accept) artDialog.accept(data);
+                else
+                  setProject(
+                    await api.studioArtworkProject({
+                      ticket: data.ticket,
+                      url: data.url,
+                      subject: data.subject,
+                    }),
+                  );
+                setArtDialog(null);
+              })
+            }
+          />
+        </StudioPanel>
+      )}
     </dialog>
   );
 }

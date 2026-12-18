@@ -31,9 +31,12 @@ export async function saveDesign(
 ) {
   // Only the normalized artwork and editable fields belong in history. A model
   // contains a GLB, and its source candidate could have an absolute path.
-  const mode =
-    candidate?.mode === "custom" && !item.mark
-      ? "image"
+  // A restored vector mark is now a shared raster. Several pieces can have
+  // different underlying vectors while using the very same displayed image.
+  const mode = candidate?.gameArt
+    ? "game"
+    : candidate?.mode === "custom"
+      ? "raster"
       : candidate?.mode || (candidate ? "image" : selection);
   const saved = await window.scout.studioRevisionSave(p.id, item.model.id, {
     label,
@@ -113,6 +116,7 @@ export async function generate(
           outline: item.outline,
           color: item.color,
           art: art.mask,
+          detail: item.kind === "figurine" ? art.detail : null,
           label:
             candidate?.path ||
             (selectedMark ? "Designed mark" : "Project initials"),
@@ -144,6 +148,7 @@ export async function generate(
             progress && i === 5 && saved === 5
               ? {
                   previous: next.slice(0, 5).map((c) => c.revisionId),
+                  families: next.map((c) => c.kind),
                   directions: [
                     next[0].direction,
                     next[2].direction,

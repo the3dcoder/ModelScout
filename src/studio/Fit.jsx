@@ -12,6 +12,7 @@ export function FitTest({
 }) {
   const [choice, setChoice] = useState(null);
   const stand = kind === "stand";
+  const kit = kind === "fieldkit";
   if (!model)
     return (
       <div className="studio-calibration">
@@ -22,8 +23,11 @@ export function FitTest({
           Compare three clearances with one small{" "}
           {stand
             ? "tab and three angled sockets"
-            : "body gauge and three rings"}{" "}
-          before printing the full {stand ? "stand" : "capsule"}.
+            : kit
+              ? "tray gauge and three lids"
+              : "body gauge and three rings"}{" "}
+          before printing the full{" "}
+          {stand ? "stand" : kit ? "field kit" : "capsule"}.
         </p>
         <button className="button full" onClick={() => onBuild(false)}>
           Preview fit test
@@ -40,11 +44,19 @@ export function FitTest({
         Back to full model
       </button>
       <div>
-        <h2>{stand ? "Stand socket test" : "Capsule ring test"}</h2>
+        <h2>
+          {stand
+            ? "Stand socket test"
+            : kit
+              ? "Field kit lid test"
+              : "Capsule ring test"}
+        </h2>
         <p className="studio-small">
           {stand
             ? model.values.angle + "° from vertical · 13 mm engagement"
-            : model.values.bore + " mm bore · 10 mm engagement"}
+            : kit
+              ? model.values.wall + " mm wall · 7 mm engagement"
+              : model.values.bore + " mm bore · 10 mm engagement"}
         </p>
       </div>
       {model.reopened && (
@@ -58,10 +70,21 @@ export function FitTest({
                 " mm case slot · " +
                 model.values.back +
                 " mm support"
-              : model.values.depth +
-                " mm deep · " +
-                model.values.wall +
-                " mm wall"}{" "}
+              : kit
+                ? model.values.logLength +
+                  " × " +
+                  model.values.logDiameter +
+                  " mm log · " +
+                  model.values.pencilLength +
+                  " × " +
+                  model.values.pencilDiameter +
+                  " mm pencil · " +
+                  model.values.allowance +
+                  " mm allowance"
+                : model.values.depth +
+                  " mm deep · " +
+                  model.values.wall +
+                  " mm wall"}{" "}
             · {model.values.relief} mm raised detail
           </p>
           <p>
@@ -113,7 +136,9 @@ export function FitTest({
         <p>
           {stand
             ? "Insert the tab into each numbered socket at its printed angle."
-            : "Insert the narrow end of the gauge into each numbered ring until its flange touches the rim."}{" "}
+            : kit
+              ? "Slide each labeled lid over the tray gauge until the rim seats."
+              : "Insert the narrow end of the gauge into each numbered ring until its flange touches the rim."}{" "}
           Pick the snug fit that slides freely.
         </p>
       </div>
@@ -122,7 +147,7 @@ export function FitTest({
         aria-label="Test clearances"
         className="studio-fit-options"
       >
-        <h3>{stand ? "Clearance per side" : "Radial clearance"}</h3>
+        <h3>{stand || kit ? "Clearance per side" : "Radial clearance"}</h3>
         {model.gaps.map((gap, i) => (
           <button
             key={gap}

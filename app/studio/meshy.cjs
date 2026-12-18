@@ -1,7 +1,86 @@
+const { crc32, inflateSync } = require("node:zlib");
 const { jsonRequest } = require("./providers.cjs");
 const base = "https://api.meshy.ai/openapi/v2/";
 const validId = (id) =>
   typeof id === "string" && /^[a-zA-Z0-9_-]{6,100}$/.test(id);
+
+// Accept only the two square canvases shown for review. Check the compressed
+// pixels as well as the PNG framing before a request can consume credits.
+function canvasPng(url) {
+  const prefix = "data:image/png;base64,";
+  if (
+    typeof url !== "string" ||
+    url.length > prefix.length + 4 * 1024 ** 2 ||
+    !url.startsWith(prefix)
+  )
+    return false;
+  const encoded = url.slice(prefix.length);
+  const data = Buffer.from(encoded, "base64");
+  if (
+    data.length < 57 ||
+    data.toString("base64") !== encoded ||
+    data.readBigUInt64BE(0) !== 0x89504e470d0a1a0an
+  )
+    return false;
+  const side = data.readUInt32BE(16);
+  const channels = data[25] === 6 ? 4 : data[25] === 2 ? 3 : 0;
+  if (
+    ![192, 768].includes(side) ||
+    data.readUInt32BE(20) !== side ||
+    data[24] !== 8 ||
+    !channels ||
+    data[26] !== 0 ||
+    data[27] !== 0 ||
+    data[28] !== 0
+  )
+    return false;
+  const pixels = [];
+  let srgb = false;
+  for (let pos = 8; pos + 12 <= data.length;) {
+    const size = data.readUInt32BE(pos);
+    const end = pos + 8 + size;
+    const tag = data.toString("latin1", pos + 4, pos + 8);
+    if (
+      end + 4 > data.length ||
+      crc32(data.subarray(pos + 4, end)) !== data.readUInt32BE(end)
+    )
+      return false;
+    if (pos === 8) {
+      if (tag !== "IHDR" || size !== 13) return false;
+    } else if (tag === "sRGB") {
+      if (srgb || pixels.length || size !== 1 || data[pos + 8] > 3)
+        return false;
+      srgb = true;
+    } else if (tag === "IDAT") {
+      if (pixels.length >= 1024) return false;
+      pixels.push(data.subarray(pos + 8, end));
+    } else if (tag === "IEND") {
+      if (!pixels.length || size || end + 4 !== data.length) return false;
+      const compressed = Buffer.concat(pixels);
+      const stride = side * channels + 1;
+      const expected = side * stride;
+      try {
+        const { buffer, engine } = inflateSync(compressed, {
+          info: true,
+          maxOutputLength: expected,
+        });
+        if (
+          buffer.length !== expected ||
+          engine.bytesWritten !== compressed.length
+        )
+          return false;
+        for (let row = 0; row < expected; row += stride)
+          if (buffer[row] > 4) return false;
+        return true;
+      } catch {
+        return false;
+      }
+    } else return false; // No metadata, animation or unrecognized chunks.
+    pos = end + 4;
+  }
+  return false;
+}
+
 function unconfirmed() {
   const error = new Error(
     "Meshy submission unconfirmed. The job may already be using credits. Check your Meshy dashboard and resume by task ID before starting another job.",
@@ -14,27 +93,42 @@ function failureNotice(error) {
     error?.type === "moderation_blocked" ||
     error?.code?.startsWith?.("moderation_blocked")
   )
-    return "Meshy declined this task. Review the prompt against the content guidelines.";
+    return "Meshy declined this task. Review the prompt or image against the content guidelines.";
   if (error?.type === "invalid_input")
-    return "Meshy could not use the input. Review the prompt and check your dashboard.";
+    return "Meshy could not use the input. Review the prompt or image and check your dashboard.";
   return "The task failed. Check your Meshy dashboard for details before starting another paid job.";
 }
-async function meshyTask({ prompt, id }, key, signal) {
+async function meshyTask({ prompt, image, id }, key, signal) {
   if (!key)
     throw new Error(
       "Set a Meshy key for this session to create or check a sculpture.",
     );
   const creating = id === undefined;
+  const fromImage = creating && image !== undefined;
+  if (fromImage && prompt !== undefined)
+    throw new Error(
+      "Choose one sculpture input. Send either a prompt or a reviewed image.",
+    );
+  if (fromImage && !canvasPng(image))
+    throw new Error(
+      "Review a 192 × 192 or 768 × 768 canvas PNG before sending the image.",
+    );
   if (
     creating &&
+    !fromImage &&
     (typeof prompt !== "string" || !prompt.trim() || prompt.length > 600)
   )
     throw new Error("Review the sculpture prompt (1–600 characters).");
   if (!creating && !validId(id))
     throw new Error("Enter a valid Meshy task ID.");
   if (signal.aborted) throw new Error("Request cancelled.");
+  const endpoint = fromImage
+    ? "image-to-3d"
+    : creating
+      ? "text-to-3d"
+      : "tasks/" + id;
   const response = await jsonRequest(
-    base + (creating ? "text-to-3d" : "tasks/" + id),
+    base + endpoint,
     {
       method: creating ? "POST" : "GET",
       headers: {
@@ -43,7 +137,7 @@ async function meshyTask({ prompt, id }, key, signal) {
       },
       body: creating
         ? JSON.stringify({
-            prompt: prompt.trim(),
+            ...(fromImage ? { image_url: image } : { prompt: prompt.trim() }),
             ai_model: "meshy-7.5",
             should_texture: true,
             texture_model: "meshy-7",

@@ -54,14 +54,15 @@ async function readFitTest(file, kind, signal) {
       "Could not read this fit test. Choose its exported design.json.",
     );
   }
-  if (data?.version !== 1 || !["stand-fit", "capsule-fit"].includes(data.kind))
+  if (
+    data?.version !== 1 ||
+    !["stand-fit", "capsule-fit", "fieldkit-fit"].includes(data.kind)
+  )
     throw new Error("Select a fit test design.json from Model Scout.");
   if (data.kind !== kind + "-fit")
     throw new Error(
       "Switch Model family to " +
-        (data.kind === "stand-fit"
-          ? "Workout phone stand"
-          : "Hidden log capsule") +
+        designs[data.kind.slice(0, -4)].title +
         " before opening this fit test.",
     );
   const { calibration, measurementsMm: m, previewTiltDegrees: angle } = data;
@@ -81,7 +82,7 @@ async function readFitTest(file, kind, signal) {
   const gaps = fitOptions(kind, values);
   if (
     calibration?.family !== kind ||
-    calibration.measurement !== (stand ? "per side" : "radial") ||
+    calibration.measurement !== (kind === "capsule" ? "radial" : "per side") ||
     !Array.isArray(calibration.clearancesMm) ||
     calibration.clearancesMm.length !== gaps.length ||
     !gaps.every((gap, i) => calibration.clearancesMm[i] === gap)
@@ -100,9 +101,17 @@ const physical = (file) =>
 function buildModel(input, signal = new AbortController().signal) {
   signal.throwIfAborted();
   const { kind, color, motif, art } = input;
+  const detail = kind === "figurine" ? input.detail : null;
+  if (
+    detail != null &&
+    (!(detail instanceof Uint8Array) || detail.length !== 192 * 192)
+  )
+    throw new Error("Check the artwork detail mask.");
   const fit = input.fit === true;
-  if (fit && !["stand", "capsule"].includes(kind))
-    throw new Error("Choose the workout stand or capsule to build a fit test.");
+  if (fit && !["stand", "capsule", "fieldkit"].includes(kind))
+    throw new Error(
+      "Choose the workout stand, capsule or field kit to build a fit test.",
+    );
   const values = parameters(kind, input.values);
   let outline;
   if (input.outline != null) {
@@ -128,6 +137,7 @@ function buildModel(input, signal = new AbortController().signal) {
         motif,
         outline,
         art,
+        detail,
         modulePath: physical(require.resolve("manifold-3d/manifold.js")),
         three: physical(path.dirname(path.dirname(require.resolve("three")))),
       },

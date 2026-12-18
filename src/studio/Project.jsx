@@ -7,6 +7,7 @@ import {
   CircleCheck,
   ScanSearch,
   FileCode2,
+  Gamepad2,
 } from "lucide-react";
 
 const api = window.scout;
@@ -22,7 +23,7 @@ function EvidenceCounts({ counts, scope }) {
     </p>
   );
 }
-export function Start({ run, load, progress, busy }) {
+export function Start({ run, load, progress, busy, openArtwork }) {
   const [repos, setRepos] = useState(null),
     [name, setName] = useState("");
   const read = (github) =>
@@ -119,6 +120,9 @@ export function Start({ run, load, progress, busy }) {
             <FolderOpen size={17} /> Open folder
           </button>
         </div>
+        <button className="button" disabled={!!busy} onClick={openArtwork}>
+          <Gamepad2 size={17} /> Game artwork
+        </button>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -196,6 +200,7 @@ export function Evidence({
   setThreshold,
   custom,
   pickArt,
+  openArtwork,
   chooseApp,
 }) {
   const { origin, counts, signals, candidates } = project;
@@ -207,7 +212,12 @@ export function Evidence({
           <h2>{project.title}</h2>
         </div>
         <p className="studio-small" title={origin.revision || origin.folder}>
-          {origin.name} {origin.revision && " · " + origin.revision.slice(0, 8)}
+          {origin.artKey
+            ? [project.subject, "Local artwork history"]
+                .filter(Boolean)
+                .join(" · ")
+            : origin.name}{" "}
+          {origin.revision && " · " + origin.revision.slice(0, 8)}
         </p>
         {project.apps.length > 1 && (
           <div className="studio-apps">
@@ -260,10 +270,15 @@ export function Evidence({
           {project.workflows.length > 0 && (
             <p>Possible features include {project.workflows.join(", ")}.</p>
           )}
-          <p>
-            Review up to 20 ranked images. The reader limits each text file to 2
-            MiB and total content to 512 MiB.
-          </p>
+          {origin.artKey ? (
+            <p>Reopen the same source to view these revisions.</p>
+          ) : (
+            <p>
+              Game artwork lists {quantity(project.gameFiles.length, "image")}{" "}
+              across the project. The reader limits each text file to 2 MiB and
+              total content to 512 MiB.
+            </p>
+          )}
           {project.titleSource && <p>Title from {project.titleSource}</p>}
           {Object.entries(project.skipped).map(([label, n]) => (
             <div key={label}>
@@ -310,6 +325,7 @@ export function Evidence({
             {custom && <option value="custom">Designed mark</option>}
             {candidates.map((c, i) => (
               <option value={i} key={c.id || c.path} title={c.path}>
+                {c.gameArt ? "Game art · " : ""}
                 {c.path.split("/").at(-1)} · {i + 1}
               </option>
             ))}
@@ -321,6 +337,9 @@ export function Evidence({
         <button className="button" onClick={pickArt}>
           <FolderOpen size={15} />
           Choose artwork
+        </button>
+        <button className="button" onClick={openArtwork}>
+          <Gamepad2 size={15} /> Game artwork
         </button>
         <label className="range-label">
           Contrast threshold <span>{threshold}</span>
@@ -348,6 +367,11 @@ export function Evidence({
         {!trace?.error && trace && (
           <p className="studio-small">
             <CircleCheck size={14} /> Outline ready for review
+          </p>
+        )}
+        {trace?.detail && (
+          <p className="studio-small">
+            Standee includes a second level of raised detail.
           </p>
         )}
       </section>
